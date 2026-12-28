@@ -1,0 +1,25 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT:5432}/${POSTGRES_DATABASE}?currentSchema=${POSTGRES_SCHEMA}
+    username: ${POSTGRES_USERNAME}
+    password: ${POSTGRES_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  boot:
+    admin:
+      client:
+        enabled: false
+i-boot:
+  actuator:
+    auth:
+      password: ${ACTUATOR_PASSWORD}
+sa-token:
+  annotation:
+    ignore: false
+  is-log: false
+springdoc:
+  api-docs:
+    enabled: false

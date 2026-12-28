@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: i-service-monitor
+  boot:
+    admin:
+      ui:
+        title: "i-boot4 Monitor"
+        brand: "<img src='assets/img/icon-spring-boot-admin.svg'><span>i-boot4 Monitor</span>"
+        #使用nginx代理后的地址，否则资源文件无法加载
+        public-url: ${SBA_PUBLIC_URL:http://localhost:8088/monitor}
+      notify:
+        mail:
+          enabled: ${MAIL_ENABLED:false}
+          to: ${MAIL_TO:}
+          from: ${MAIL_FROM:}
+          ignore-changes: { "UNKNOWN:UP" , "OFFLINE:UP" , "DOWN:UP" }
+      monitor:
+        default-retries: 3
+        status-interval: 20000
+        status-lifetime: 30000
+        status-max-backoff: 60000
+        default-timeout: 10000
+  mail:
+    host: ${MAIL_HOST:}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    default-encoding: utf-8
+server:
+  port: 8088
+  servlet:
+    context-path: /monitor
+jasypt:
+  encryptor:
+    private-key-string: ${JASYPT_PRIVATE_KEY:}
+    private-key-format: pem

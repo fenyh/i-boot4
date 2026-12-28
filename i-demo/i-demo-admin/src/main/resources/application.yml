@@ -1,0 +1,92 @@
+server:
+  port: 8081
+  servlet:
+    context-path: /apis
+  tomcat:
+    # 最大连接数（生产环境建议 8192）
+    max-connections: 8192
+    # 接收队列长度
+    accept-count: 100
+    # 连接超时时间（毫秒）
+    connection-timeout: 20000
+    # 说明：虚拟线程开启后(spring.threads.virtual.enabled=true)，
+    # 无需再配置 server.tomcat.threads 平台线程池参数
+    # 启用压缩
+    compression: on
+    compressable-mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
+spring:
+  threads:
+    virtual:
+      enabled: true
+  application:
+    name: i-demo-admin
+  profiles:
+    active: dev
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+  mvc:
+    format:
+      date-time: yyyy-MM-dd HH:mm:ss
+      date: yyyy-MM-dd
+  servlet:
+    multipart:
+      max-request-size: 10MB
+      max-file-size: 10MB
+      file-size-threshold: 2KB
+      resolve-lazily: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+    locations: classpath:db/migration
+management:
+  #对外开放某个监控点
+  endpoint:
+    #health必须开
+    health:
+      show-details: never
+      show-components: never
+      access: read_only
+    info:
+      access: read_only
+    flyway:
+      access: read_only
+    metrics:
+      access: read_only
+    logfile:
+      external-file: ./logs/info.log
+      access: read_only
+  endpoints:
+    web:
+      exposure:
+        include: 'health,info'
+    access:
+      default: read_only
+# actuator Basic 认证凭据；生产环境建议用环境变量覆盖
+i-boot:
+  actuator:
+    auth:
+      username: iboot-actuator
+      password: ${ACTUATOR_PASSWORD}
+forest:
+  max-connections: 1000
+  connect-timeout: 3000
+  read-timeout: 3000
+springdoc:
+  default-flat-param-object: true
+  swagger-ui:
+    enabled: true
+mybatis-flex:
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+    aggressive-lazy-loading: true
+jasypt:
+  encryptor:
+    private-key-string: ${JASYPT_PRIVATE_KEY:}
+    private-key-format: pem
+sa-token:
+  token-name: IBoot
+  timeout: 1800
+  is-log: true
+  cookie:
+    http-only: true

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.i.boot</groupId>
+        <artifactId>i-boot4</artifactId>
+        <version>${revision}</version>
+    </parent>
+    <artifactId>i-core</artifactId>
+    <name>i-core</name>
+    <description>i-core</description>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>i-ai</module>
+        <module>i-auth</module>
+        <module>i-cache</module>
+        <module>i-captcha</module>
+        <module>i-doc</module>
+        <module>i-utils</module>
+        <module>i-http</module>
+        <module>i-log</module>
+        <module>i-mybatis</module>
+        <module>i-office</module>
+        <module>i-oss</module>
+        <module>i-rules</module>
+        <module>i-sms</module>
+    </modules>
+</project>

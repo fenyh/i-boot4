@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.i.boot</groupId>
+        <artifactId>i-core</artifactId>
+        <version>${revision}</version>
+    </parent>
+    <artifactId>i-rules</artifactId>
+    <name>i-rules</name>
+    <description>i-rules</description>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>i-aviator</module>
+        <module>i-liteflow</module>
+        <module>i-template</module>
+    </modules>
+
+</project>

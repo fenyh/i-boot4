@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<configuration scan="true" scanPeriod="30 seconds">
+
+    <property name="LOG_PATH"
+              value="logs"/>
+    <property name="LOG_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss} [%thread] serialNumber：[%X{serialNumber}] %-5level %logger{36} --%L -
+                %msg%n"/>
+
+    <appender name="consoleLog" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <!--需要改为自己的服务名称-->
+            <pattern>${LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+    <!--info-->
+    <appender name="fileInfoLog" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/info.log</file>
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>INFO</level>
+        </filter>
+        <encoder>
+            <pattern>${LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <!--滚动策略-->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!--路径-->
+            <fileNamePattern>
+                ${LOG_PATH}/history/info.%d{yyyy-MM-dd}.%i.tar.gz
+            </fileNamePattern>
+            <totalSizeCap>10GB</totalSizeCap>
+            <maxFileSize>500MB</maxFileSize>
+            <maxHistory>10</maxHistory>
+        </rollingPolicy>
+    </appender>
+    <!--error-->
+    <appender name="fileErrorLog" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/error.log</file>
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>ERROR</level>
+        </filter>
+        <encoder>
+            <pattern>${LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <!--滚动策略-->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!--路径-->
+            <fileNamePattern>
+                ${LOG_PATH}/history/error.%d{yyyy-MM-dd}.%i.tar.gz
+            </fileNamePattern>
+            <totalSizeCap>10GB</totalSizeCap>
+            <maxFileSize>500MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+        </rollingPolicy>
+    </appender>
+
+    <!--sql：已经基于flex的审计功能，打印日志-->
+    <!--<appender name="fileSqlLog" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/sql.log</file>
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>DEBUG</level>
+            <onMatch>ACCEPT</onMatch>&lt;!&ndash; 如果命中WARN就打印这条日志 &ndash;&gt;
+            <onMismatch>DENY</onMismatch>&lt;!&ndash; 如果没有命中就禁止这条规则 &ndash;&gt;
+        </filter>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] serialNumber：[%X{serialNumber}] %-5level %logger{36} &#45;&#45;%L -
+                %msg%n
+            </pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        &lt;!&ndash;滚动策略&ndash;&gt;
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            &lt;!&ndash;路径&ndash;&gt;
+            <fileNamePattern>
+                ${LOG_PATH}/history/sql.%d{yyyy-MM-dd}.%i.tar.gz
+            </fileNamePattern>
+            <totalSizeCap>1GB</totalSizeCap>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>3</maxHistory>
+        </rollingPolicy>
+    </appender>
+
+    <logger name="com.u.boot.admin.starter.mapper" level="DEBUG">
+        <appender-ref ref="fileSqlLog"/>
+    </logger>
+    <logger name="com.u.boot.web.core.mapper" level="DEBUG">
+        <appender-ref ref="fileSqlLog"/>
+    </logger>-->
+
+    <root level="info">
+        <appender-ref ref="consoleLog"/>
+        <!--<appender-ref ref="fileSqlLog"/>-->
+        <appender-ref ref="fileInfoLog"/>
+        <appender-ref ref="fileErrorLog"/>
+    </root>
+</configuration>

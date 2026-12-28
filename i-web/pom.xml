@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.i.boot</groupId>
+        <artifactId>i-boot4</artifactId>
+        <version>${revision}</version>
+    </parent>
+    <artifactId>i-web</artifactId>
+    <name>i-web</name>
+    <description>i-web</description>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>i-web-core</module>
+        <module>i-boot4-system-base</module>
+        <module>i-boot4-admin-web-starter</module>
+        <module>i-boot4-api-web-starter</module>
+    </modules>
+
+</project>

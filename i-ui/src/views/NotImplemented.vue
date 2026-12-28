@@ -1,0 +1,1 @@
+<template><div class="empty"><a-result status="404" title="页面暂未配置" sub-title="该菜单已经由后端下发，但前端页面仍在建设中。"><template #extra><a-button type="primary" @click="$router.push('/dashboard')">返回工作台</a-button></template></a-result></div></template><style scoped>.empty{min-height:60vh;display:flex;align-items:center;justify-content:center}</style>

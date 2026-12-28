@@ -1,0 +1,20 @@
+services:
+  ${artifactId}:
+    build: .
+    image: ${artifactId}:1.0.0-SNAPSHOT
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./logs:/home/lin/app/${artifactId}/logs
+      - /tmp/upload/file:/tmp/upload/file
+    ports:
+      - '8081:8081'
+    restart: always
+    environment:
+      - TZ=Asia/Shanghai
+      - JAVA_OPTS=-Xmx256m -Xms256m -XX:+UnlockExperimentalVMOptions -XX:+UseZGC -Dfile.encoding=UTF-8
+$applicationEnvironment
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "3"

@@ -1,0 +1,64 @@
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const cli = fileURLToPath(new URL('../dist/index.js', import.meta.url))
+const root = mkdtempSync(join(tmpdir(), 'iboot4-check-'))
+const run = (cmd, ...args) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit' })
+let passed = false
+try {
+  run('node', cli, 'init', '--example', '--artifactId', 'acceptance', '--groupId', 'com.acme',
+    '--package', 'com.acme.acceptance', '--with', process.env.IBOOT_CACHE || 'caffeine', '-o', root)
+  run('node', 'dev.mjs', 'verify')
+  const sql = 'CREATE TABLE biz_customer (id bigint PRIMARY KEY, customer_name varchar(60) NOT NULL, score integer)'
+  run('docker', 'compose', '--env-file', '.env.dev.local', '-f', 'compose.dev.yml',
+    'exec', '-T', 'db', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', sql)
+  run('node', cli, 'generate', 'crud', '--table', 'biz_customer', '--title', '客户管理', '--local')
+  run('node', 'dev.mjs', 'verify')
+  run('node', 'deliver.mjs')
+  await checkImages()
+  passed = true
+} finally {
+  if (passed) {
+    run('docker', 'compose', '--env-file', '.env.dev.local', '-f', 'compose.dev.yml',
+      '--profile', 'redis', 'down', '-v')
+    rmSync(root, { recursive: true })
+  } else {
+    console.error('验收失败，保留隔离现场：' + root)
+  }
+}
+
+async function checkImages() {
+  const docker = (...args) => execFileSync('docker', args, { cwd: root, encoding: 'utf8' }).trim()
+  const compose = (...args) => docker('compose', '-f', 'docker-compose.yml', '-f', 'compose.release.yml', ...args)
+  const db = docker('compose', '--env-file', '.env.dev.local', '-f', 'compose.dev.yml', 'ps', '-q', 'db')
+  const network = docker('inspect', '-f', '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}', db)
+  const containers = []
+  try {
+    const backend = docker('run', '-d', '--network', network, '--network-alias', 'acceptance',
+      '--env-file', '.env.dev.local', '-e', 'SPRING_PROFILES_ACTIVE=prod', '-e', 'POSTGRES_HOST=db',
+      '-e', 'POSTGRES_DATABASE=postgres', '-e', 'POSTGRES_USERNAME=postgres', '-e', 'POSTGRES_SCHEMA=public',
+      '-e', 'REDIS_HOST=redis', compose('config', '--images', 'acceptance'))
+    containers.push(backend)
+    const web = docker('run', '-d', '--network', network, '-p', '127.0.0.1::80', compose('config', '--images', 'admin-web-ui').split('\n').find(name => name.endsWith('-admin-web-ui')))
+    containers.push(web)
+    const url = 'http://' + docker('port', web, '80')
+    for (let attempt = 0; attempt < 45; attempt++) {
+      try {
+        const captcha = await fetch(url + '/apis/sys/admin/captcha/get2', { signal: AbortSignal.timeout(3000) })
+        if (captcha.ok && (await captcha.json()).data?.captchaKey) {
+          const page = await fetch(url + '/business/product')
+          if (page.ok && (await page.text()).includes('id="app"')) return
+        }
+      } catch (error) {
+        if (attempt === 44) throw error
+      }
+      await new Promise(resolve => setTimeout(resolve, 1000))
+    }
+    throw new Error('生产镜像未通过验证码接口和前端路由验收')
+  } finally {
+    if (containers.length) docker('rm', '-f', ...containers)
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "@i-boot4/initializr",
+  "license": "Apache-2.0",
+  "version": "1.0.2-i",
+  "description": "i-boot4 一键工程脚手架 CLI（pnpm）",
+  "type": "commonjs",
+  "bin": {
+    "i-boot4": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "scripts": {
+    "build": "node scripts/sync-admin-web.mjs && tsc",
+    "prepack": "node scripts/sync-admin-web.mjs && tsc",
+    "verify:delivery": "pnpm test && node scripts/verify-delivery.mjs",
+    "test": "pnpm build && node --test test/*.test.cjs"
+  },
+  "dependencies": {
+    "commander": "^12.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "packageManager": "pnpm@8.13.1"
+}

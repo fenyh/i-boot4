@@ -1,0 +1,76 @@
+server:
+  port: 8082
+  servlet:
+    context-path: /apis2
+  tomcat:
+    max-connections: 10000
+    accept-count: 100
+    connection-timeout: 20000
+    # 说明：虚拟线程开启后(spring.threads.virtual.enabled=true)，
+    # 无需再配置 server.tomcat.threads 平台线程池参数
+spring:
+  application:
+    name: i-demo-api
+  threads:
+    virtual:
+      enabled: true
+  profiles:
+    active: dev
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+  mvc:
+    format:
+      date-time: yyyy-MM-dd HH:mm:ss
+      date: yyyy-MM-dd
+  servlet:
+    multipart:
+      max-request-size: 10MB
+      max-file-size: 10MB
+  flyway:
+    enabled: false
+management:
+  endpoint:
+    health:
+      show-details: never
+      access: read_only
+    info:
+      access: read_only
+    flyway:
+      access: read_only
+    metrics:
+      access: read_only
+    logfile:
+      external-file: ./logs/info.log
+      access: read_only
+  endpoints:
+    web:
+      exposure:
+        include: 'health,info'
+    access:
+      default: read_only
+# actuator Basic 认证凭据；生产环境建议用环境变量覆盖
+i-boot:
+  actuator:
+    auth:
+      username: iboot-actuator
+      password: ${ACTUATOR_PASSWORD}
+forest:
+  max-connections: 1000
+  connect-timeout: 5000
+  read-timeout: 5000
+  interceptors: com.i.boot.api.starter.limit.SentinelOutFlowControlAspect
+
+springdoc:
+  default-flat-param-object: true
+  swagger-ui:
+    enabled: true
+jasypt:
+  encryptor:
+    private-key-string: ${JASYPT_PRIVATE_KEY:}
+    private-key-format: pem
+mybatis-flex:
+  configuration:
+    # 打印SQL日志
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    aggressive-lazy-loading: true

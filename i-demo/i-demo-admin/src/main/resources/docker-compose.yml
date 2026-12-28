@@ -1,0 +1,25 @@
+services:
+  i-demo-admin:
+    image: i-demo-admin
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /home/lin/app/i-demo-admin/:/home/lin/app/i-demo-admin/
+    ports:
+      - '8081:8081'
+    restart: always
+    environment:
+      - TZ=Asia/Shanghai
+      - JAVA_OPTS=-Xmx256m -Xms256m -XX:+UnlockExperimentalVMOptions -XX:+UseZGC -Dfile.encoding=UTF-8
+      - SPRING_PROFILES_ACTIVE=test
+    container_name: i-demo-admin
+    networks:
+      - 1panel-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "3"
+
+networks:
+  1panel-network:
+    external: true

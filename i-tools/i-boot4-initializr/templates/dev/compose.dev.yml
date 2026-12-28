@@ -1,0 +1,20 @@
+services:
+  db:
+    image: ${IBOOT_PG_IMAGE:-postgres:18}
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    ports: ["127.0.0.1::5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h 127.0.0.1"]
+      interval: 2s
+      retries: 30
+    volumes: ["pgdata:/var/lib/postgresql"]
+  redis:
+    profiles: ["redis"]
+    image: ${IBOOT_REDIS_IMAGE:-redis:8}
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
+    ports: ["127.0.0.1::6379"]
+volumes:
+  pgdata:

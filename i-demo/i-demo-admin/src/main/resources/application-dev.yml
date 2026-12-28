@@ -1,0 +1,79 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5432/postgres?currentSchema=i-boot
+    username: postgres
+    password: ${POSTGRES_PASSWORD}
+    type: com.zaxxer.hikari.HikariDataSource
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      connection-timeout: 30000
+      validation-timeout: 5000
+      pool-name: i-boo-hikari
+      maximum-pool-size: 20
+      minimum-idle: 5
+      idle-timeout: 300000
+      leak-detection-threshold: 30000
+      connection-init-sql: SELECT 1
+      connection-test-query: SELECT 1
+      auto-commit: true
+      max-lifetime: 1200000
+      keepalive-time: 60000
+      isolate-internal-queries: true
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 16379
+      password: ${REDIS_PASSWORD:}
+      database: 11
+      connect-timeout: 10000
+      timeout: 5000
+  boot:
+    admin:
+      client:
+        url: http://127.0.0.1:8088/monitor
+        username: iboot
+        password: ${SBA_PASSWORD:}
+        instance:
+          service_host_type: IP
+          # SBA Server 拉取本机 actuator 时使用的 Basic 凭据（须与 i-boot.actuator.auth 一致）
+          metadata:
+            user.name: ${i-boot.actuator.auth.username}
+            user.password: ${i-boot.actuator.auth.password}
+
+# dev 环境放开调试端点；生产环境保持基础配置的最小暴露
+management:
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+  endpoints:
+    web:
+      exposure:
+        include: 'health,info,metrics,logfile,flyway'
+
+dromara:
+  x-file-storage:
+    default-platform: local
+    local-plus:
+      - platform: local
+        enable-storage: true
+        enable-access: true
+        domain: http://127.0.0.1:${server.port}${server.servlet.context-path}/file/
+        base-path:
+        path-patterns: /file/**
+        storage-path: /Users/fengyahui/Pictures/PIC/upload/file/
+###真实的存储路径为：storage-path + base-path ，访问路径为：domain + base-path
+sa-token:
+  annotation:
+    ignore: false
+i-boot:
+  cache:
+    type: redis
+  mybatis:
+    audit:
+      enabled: true
+      slow-sql-threshold: 100
+  file-upload:
+    enabled: true
+    url-prefix: /sys/admin/file
+
