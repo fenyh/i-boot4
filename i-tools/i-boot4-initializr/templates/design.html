@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>i-boot4 · 业务页面设计</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:36px 20px;max-width:1080px;background:#f5f7fa;color:#193046;font:15px/1.6 system-ui}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+strong{color:#087669}h1{margin:4px 0;font-size:26px}p,small{color:#53667c}
+section,details{margin:20px 0;padding:20px;background:white;border:1px solid #dee5ee;border-radius:12px;overflow:auto}
+table{width:100%;text-align:left;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #ebeff3}
+input,select,textarea,button{font:inherit;padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;max-width:100%}
+button,summary{cursor:pointer}button{background:#087669;color:white;border:0}button:hover{background:#075849}
+textarea{width:100%;margin:10px 0;font:14px/1.6 monospace}#command{background:#14283c;color:#e4f6fd;padding:16px}
+#notice{color:#a43412}code{display:block;color:#52677c}
+</style>
+<header><div><strong>i-boot4 / CRUD 设计</strong><h1 id="heading"></h1></div>
+<label>菜单名称 <input id="title" maxlength="28"></label></header>
+<p>按字段选择控件或查询方式。仅生成命令，执行前可以随时修改。</p>
+<section>
+<table><thead><tr><th>字段</th><th>类型</th><th>用途</th><th>配置</th></tr></thead><tbody></tbody></table>
+<p><label>明细表 <input id="detail" placeholder="biz_item.customer_id"></label> <small>可选 · 明细表名.外键列</small></p>
+</section>
+<details><summary>AI 辅助配置</summary>
+<p>复制提示到所用模型，把返回的 JSON 粘贴到下方。提示只包含表结构，页面不会联网。</p>
+<textarea id="prompt" rows="4" readonly></textarea>
+<textarea id="suggestions" rows="3" placeholder='{"price":"range","photo":"image"}'></textarea>
+<button id="apply">应用建议</button> <span id="notice" role="alert"></span></details>
+<footer><strong>生成命令</strong><button id="copy">复制命令</button></footer>
+<textarea id="command" rows="5" readonly></textarea>
+<script>
+const source = {{source}}
+const byId = id => document.getElementById(id)
+byId('heading').textContent = source.table
+byId('title').value = source.title
+byId('prompt').value = source.prompt
+const rows = source.columns.map(c => {
+  const row = document.querySelector('tbody').insertRow()
+  const label = row.insertCell()
+  label.textContent = c.label
+  label.appendChild(document.createElement('code')).textContent = c.name
+  row.insertCell().textContent = c.type + (c.required ? ' · 必填' : '')
+  const mode = row.insertCell().appendChild(document.createElement('select'))
+  const arg = row.insertCell().appendChild(document.createElement('input'))
+  const option = (key, text) => mode.add(new Option(text, key))
+  option('', '默认')
+  const text = ['varchar','text'].includes(c.type)
+  if (text || ['int4','int8'].includes(c.type)) option('dict','字典')
+  if (text) { option('image','图片'); option('attachment','附件') }
+  if (['int4','int8','numeric','date','timestamp'].includes(c.type)) option('range','范围查询')
+  if (c.type === 'int8') {
+    if (!c.required) option('tree','树形上级')
+    option('lookup','关联选择')
+  }
+  return { c, mode, arg }
+})
+const quote = value => "'" + value.replaceAll("'", "'\\''") + "'"
+function render() {
+  const args = ['i-boot4 generate crud --table', quote(source.table), '--title', quote(byId('title').value),
+    '--schema', quote(source.schema), '-o', quote(source.output)]
+  if (source.local) args.push('--local')
+  const groups = new Map()
+  for (const { c, mode, arg } of rows) {
+    const key = mode.value
+    arg.hidden = !['dict','lookup'].includes(key)
+    arg.placeholder = key === 'dict' ? '字典编码' : '关联表.显示列'
+    if (!key) continue
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(quote(c.name + (arg.hidden ? '' : '=' + arg.value.trim())))
+  }
+  let error = ''
+  for (const [key, values] of groups) {
+    if (['tree','lookup'].includes(key) && values.length > 1) error = '上级和关联选择各限一列'
+    args.push('--' + key, ...values)
+  }
+  if (byId('detail').value.trim()) args.push('--detail', quote(byId('detail').value.trim()))
+  byId('copy').disabled = !!error
+  byId('command').value = error || args.join(' ')
+}
+function apply() {
+  try {
+    const plan = JSON.parse(byId('suggestions').value)
+    if (!plan || typeof plan !== 'object' || Array.isArray(plan)) throw Error('请输入 JSON 对象')
+    const changes = Object.entries(plan).map(([name,value]) => {
+      const row = rows.find(r => r.c.name === name)
+      const [key, arg = ''] = String(value).split(':')
+      if (!row || !Array.from(row.mode.options).some(o => o.value === key)) throw Error('无效字段或用途：' + name)
+      return { row, key, arg }
+    })
+    for (const { row, key, arg } of changes) { row.mode.value = key; row.arg.value = arg }
+    byId('notice').textContent = ''
+    render()
+  } catch (e) {
+    byId('notice').textContent = e.message
+    document.querySelector('details').open = true
+  }
+}
+document.addEventListener('input', render)
+byId('copy').onclick = async () => {
+  byId('command').select()
+  try { await navigator.clipboard.writeText(byId('command').value) }
+  catch { document.execCommand('copy') }
+}
+byId('apply').onclick = apply
+byId('suggestions').value = JSON.stringify(source.suggestions, null, 2)
+render()
+apply()
+</script>
+</html>

@@ -59,7 +59,6 @@ public class SysOnlineUserManagerController {
 
     @Operation(summary = "在线用户分页查询")
     @PostMapping("/page")
-    //@UOperationLog(moduleName = "在线用户", operation = IOperationLogEnum.QUERY_PAGE)
     @SaCheckPermission("sys:online:user:page")
     public PageResult<SysUserOutDto> onlineUserList(@RequestBody @Valid OnlineUserListPageDto dto) {
         int skipCount = (dto.getPageIndex() - 1) * dto.getPageSize();

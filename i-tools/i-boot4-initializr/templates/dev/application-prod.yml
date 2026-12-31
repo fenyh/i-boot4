@@ -12,7 +12,20 @@ spring:
     admin:
       client:
         enabled: false
+dromara:
+  x-file-storage:
+    default-platform: local
+    local-plus:
+      - platform: local
+        enable-storage: ${IBOOT_FILE_UPLOAD:false}
+        enable-access: ${IBOOT_FILE_UPLOAD:false}
+        domain: /apis/file/
+        path-patterns: /file/**
+        storage-path: ${IBOOT_FILE_DIR:/tmp/upload/file/}
 i-boot:
+  file-upload:
+    enabled: ${IBOOT_FILE_UPLOAD:false}
+    url-prefix: /sys/admin/file
   actuator:
     auth:
       password: ${ACTUATOR_PASSWORD}

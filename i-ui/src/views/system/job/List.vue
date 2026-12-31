@@ -4,11 +4,19 @@
       <a-form-item>
         <a-input v-model:value="name" placeholder="完整任务名称" allow-clear />
       </a-form-item>
+      <a-form-item>
+        <a-select v-model:value="status" placeholder="执行状态" allow-clear style="width: 130px">
+          <a-select-option value="RUNNING">运行中</a-select-option>
+          <a-select-option value="SUCCESS">成功</a-select-option>
+          <a-select-option value="FAIL">失败</a-select-option>
+        </a-select>
+      </a-form-item>
       <a-space>
         <a-button type="primary" html-type="submit">查询</a-button>
         <a-button @click="fetchData(page.current)">刷新</a-button>
       </a-space>
     </a-form>
+    <p v-if="!history">停用只取消后续自动调度，不中断正在运行的任务。停用期间仍可执行一次。</p>
     <a-table row-key="id" :data-source="rows" :loading="loading" :pagination="page"
       :scroll="{ x: 1150 }" @change="p => fetchData(p.current, p.pageSize)">
       <a-table-column title="任务名称" data-index="jobName" />
@@ -50,6 +58,11 @@
         <a-form-item label="Cron 表达式" extra="秒 分 时 日 月 周，按服务器时区执行。每 5 分钟：0 */5 * * * *">
           <a-input v-model:value="form.jobCron" :maxlength="255" />
         </a-form-item>
+        <a-form-item label="执行参数" extra="由任务处理器解析，请勿填写凭证">
+          <a-textarea v-model:value="form.jobParam" :maxlength="1024" />
+        </a-form-item>
+        <a-button @click="preview">预览最近三次执行时间</a-button>
+        <div v-for="time in times" :key="time">{{ time }}</div>
       </a-form>
     </a-modal>
   </a-card>
@@ -59,20 +72,23 @@
 import { ref, reactive, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { pageJob, pageJobRecord, startJob, changeJobStatus, configureJob } from '@/api/system/job'
+import { pageJob, pageJobRecord, startJob, changeJobStatus, configureJob, previewJob } from '@/api/system/job'
 import DictText from '@/components/DictText.vue'
 
 const route = useRoute()
 const history = ref(false)
 const name = ref('')
+const status = ref<string>()
+const times = ref<string[]>([])
 const loading = ref(false)
 const rows = ref<any[]>([])
 const page = reactive({ current: 1, pageSize: 10, total: 0 })
 const open = ref(false)
-const form = reactive({ jobName: '', jobDesc: '', jobCron: '' })
+const form = reactive({ jobName: '', jobDesc: '', jobCron: '', jobParam: '' })
 
 watch(() => route.fullPath, () => {
   if (!['JobList', 'JobRecordList'].includes(String(route.name))) return
+  status.value = undefined
   history.value = route.name === 'JobRecordList'
   name.value = String(route.query.jobName || '')
   fetchData(1)
@@ -82,8 +98,7 @@ async function fetchData(current: number, size = page.pageSize) {
   loading.value = true
   try {
     const query = history.value ? pageJobRecord : pageJob
-    const res: any = await query({ jobName: name.value, pageIndex: current, pageSize: size })
-    const data = res.data || res
+    const { data } = await query({ jobName: name.value, jobStatus: status.value, pageIndex: current, pageSize: size })
     rows.value = data.list
     Object.assign(page, { current, pageSize: size, total: data.size })
   } finally {
@@ -91,9 +106,17 @@ async function fetchData(current: number, size = page.pageSize) {
   }
 }
 
-function edit({ jobName, jobDesc, jobCron }: typeof form) {
-  Object.assign(form, { jobName, jobDesc, jobCron })
+function edit({ jobName, jobDesc, jobCron, jobParam }: typeof form) {
+  Object.assign(form, { jobName, jobDesc, jobCron, jobParam })
+  times.value = []
   open.value = true
+}
+
+watch(() => form.jobCron, () => { times.value = [] })
+
+async function preview() {
+  const result = await previewJob(form)
+  times.value = result.data
 }
 
 async function save() {

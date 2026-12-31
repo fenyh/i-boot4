@@ -14,4 +14,4 @@ ENV JAVA_OPTS="--add-opens=java.base/jdk.internal.loader=ALL-UNNAMED --add-opens
 
 # 使用环境变量来动态设置JVM参数
 COPY ${symbol_dollar}{JAR_FILE} app.jar
-ENTRYPOINT ["sh", "-c", "java ${symbol_dollar}JAVA_OPTS -jar app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java ${symbol_dollar}JAVA_OPTS -jar app.jar"]

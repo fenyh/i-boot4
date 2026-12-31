@@ -1,7 +1,7 @@
 {
   "name": "@i-boot4/initializr",
   "license": "Apache-2.0",
-  "version": "1.0.2-i",
+  "version": "1.0.3-i",
   "description": "i-boot4 一键工程脚手架 CLI（pnpm）",
   "type": "commonjs",
   "bin": {
@@ -14,6 +14,7 @@
   "scripts": {
     "build": "node scripts/sync-admin-web.mjs && tsc",
     "prepack": "node scripts/sync-admin-web.mjs && tsc",
+    "release:local": "node scripts/release-local.mjs",
     "verify:delivery": "pnpm test && node scripts/verify-delivery.mjs",
     "test": "pnpm build && node --test test/*.test.cjs"
   },

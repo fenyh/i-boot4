@@ -39,7 +39,6 @@ public class SysAreaManagerController {
     @Operation(summary = "根据父级code查询，不传或传0，查一级")
     @GetMapping("/get")
     //@SaCheckPermission("sys:area:get")
-    //@UOperationLog(moduleName = "地区管理", operation = IOperationLogEnum.QUERY)
     public List<AreaTreeAddDto> selectAreaTreeForParentCode(@Parameter(description = "父编号") Long pCode) {
         return areaTreeService.selectAreaTreeForParentCode(pCode);
     }

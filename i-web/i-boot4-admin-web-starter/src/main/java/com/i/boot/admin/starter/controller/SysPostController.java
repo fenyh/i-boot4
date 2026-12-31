@@ -63,7 +63,6 @@ public class SysPostController {
 
     @Operation(summary = "查询岗位")
     @GetMapping("/get")
-    //@UOperationLog(moduleName = "岗位管理", operation = IOperationLogEnum.QUERY)
     @SaCheckPermission("sys:post:get")
     public SysPostOutDto getPost(@ParameterObject @Valid BaseValidIdIdDto dto) {
         return BeanUtils.toBean(sysPostService.getById(dto.getId()), SysPostOutDto.class);
@@ -71,7 +70,6 @@ public class SysPostController {
 
     @Operation(summary = "岗位列表")
     @GetMapping("/list")
-    //@UOperationLog(moduleName = "岗位管理", operation = IOperationLogEnum.QUERY_LIST)
     //@SaCheckPermission("sys:post:list")
     public List<SysPostOutDto> listPost() {
         return sysPostService.listPost();

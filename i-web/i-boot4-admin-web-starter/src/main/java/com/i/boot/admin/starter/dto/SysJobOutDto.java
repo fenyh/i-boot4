@@ -21,6 +21,8 @@ public class SysJobOutDto extends BaseIdDto {
     @Schema(description = "定时任务名称")
     private String jobName;
 
+    private String jobParam;
+
     /**
      * 定时任务描述
      */

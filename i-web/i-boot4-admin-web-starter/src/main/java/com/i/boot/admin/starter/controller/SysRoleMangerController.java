@@ -69,7 +69,6 @@ public class SysRoleMangerController {
     @Operation(summary = "分页查询所有角色")
     @GetMapping("/page")
     @SaCheckPermission("sys:role:page")
-    //@UOperationLog(moduleName = "角色管理", operation = IOperationLogEnum.QUERY)
     public PageResult<SysRoleOutDto> pageRoleInfo(@Valid @ParameterObject SysRolePageDto dto) {
         return sysRoleService.pageRoleInfo(dto);
     }
@@ -77,7 +76,6 @@ public class SysRoleMangerController {
     @Operation(summary = "查询角色列表枚举(用户新增下拉选择角色)")
     @GetMapping("/list")
     //@SaCheckPermission("sys:role:list")
-    //@UOperationLog(moduleName = "角色管理", name = "角色枚举查询", operation = IOperationLogEnum.CUSTOM)
     public List<SysRoleOutDto> listRoleInfo() {
         return sysRoleService.listRoleInfo();
     }
@@ -93,7 +91,6 @@ public class SysRoleMangerController {
     @Operation(summary = "查询角色id下的用户列表")
     @GetMapping("/user/list")
     // @SaCheckPermission("sys:role:user:list")
-    //@UOperationLog(moduleName = "角色管理", name = "角色用户查询", operation = IOperationLogEnum.CUSTOM)
     public PageResult<SysUserOutDto> roleListUser(@Valid @ParameterObject BaseValidIdIdDto dto, @Valid @ParameterObject BasePageDto pageDto) {
         return sysRoleService.roleListUser(dto, pageDto);
     }

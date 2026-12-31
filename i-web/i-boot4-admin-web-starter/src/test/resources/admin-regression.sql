@@ -78,3 +78,12 @@ INSERT INTO sys_file_detail (id, create_time, url, size, original_filename, base
 
 INSERT INTO sys_menu (id, p_id, create_time, update_time, permission_mark)
 VALUES (7, 0, now(), now(), 'sys:dic:type:page');
+
+CREATE TABLE sys_job (
+    id bigint PRIMARY KEY, job_name varchar(128), job_desc varchar(255), dic_status varchar(32),
+    job_cron varchar(255), job_status varchar(255), job_message varchar(512), job_time_consuming bigint,
+    job_star_time timestamp, job_end_time timestamp, create_time timestamp, update_time timestamp
+);
+CREATE TABLE sys_job_record AS SELECT *, CAST(NULL AS varchar(255)) AS remark FROM sys_job;
+INSERT INTO sys_menu (id, p_id, create_time, update_time, permission_mark)
+VALUES (901, 0, now(), now(), 'sys:job:page');

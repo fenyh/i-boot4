@@ -53,7 +53,7 @@ public class GlobalRestControllerAdvice {
     @ExceptionHandler(NotLoginException.class)
     public ResultDto handleNotLoginException(NotLoginException e, HttpServletRequest request) {
         log.warn("请求地址:{},NotLoginException:", request.getRequestURI(), e);
-        return ResultDto.error(Integer.parseInt(e.getType()), "登录已过期，请重新登录");
+        return ResultDto.error(ResultEnum.LOGIN_INVALID_ERROR.getCode(), "登录已过期，请重新登录");
     }
 
     @ExceptionHandler(NotRoleException.class)

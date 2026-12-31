@@ -57,7 +57,6 @@ public class SysUserManagerController {
 
     @Operation(summary = "查询详情")
     @GetMapping("/get")
-    //@UOperationLog(moduleName = "用户管理", operation = IOperationLogEnum.QUERY)
     @SaCheckPermission("sys:user:get")
     public SysUserDetailsOutDto get(@ParameterObject @Valid BaseValidIdIdDto dto) {
         return sysUserService.get(dto);
@@ -65,7 +64,6 @@ public class SysUserManagerController {
 
     @Operation(summary = "分页用户")
     @GetMapping("/page")
-    //@UOperationLog(moduleName = "用户管理", operation = IOperationLogEnum.QUERY_PAGE)
     @SaCheckPermission("sys:user:page")
     public PageResult<SysUserOutDto> page(@Valid @ParameterObject SysUserPageDto dto) {
         return sysUserService.page(dto);

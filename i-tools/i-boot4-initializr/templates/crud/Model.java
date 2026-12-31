@@ -10,5 +10,9 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Table("{{table}}")
 public class {{model}} extends BaseIdEntity {
-{{declarations}}
+{{declarations}}{{#detail}}
+
+    @com.mybatisflex.annotation.Column(ignore = true)
+    @NotNull
+    private java.util.List<@NotNull @jakarta.validation.Valid {{model}}Line> details;{{/detail}}
 }

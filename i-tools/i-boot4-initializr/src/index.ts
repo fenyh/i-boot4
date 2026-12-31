@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { generateCrud } from "./crud";
+import { upgrade } from "./upgrade";
+import { generateCrud, designCrud } from "./crud";
 import { createInterface } from "node:readline/promises";
 import { Command } from "commander";
 import * as fs from "fs";
@@ -8,7 +9,7 @@ import * as path from "path";
 // i-boot4 一键工程脚手架 CLI
 // 支持: i-boot4 init --groupId com.acme --artifactId acme-cli --package com.acme.cli --with caffeine|redis --type admin -o /tmp/acme-cli
 
-const I_BOOT4_VERSION = "1.0.2-i";
+const I_BOOT4_VERSION = "1.0.3-i";
 const VALID_CACHE_TYPES = ["caffeine", "redis"];
 const VALID_PROJECT_TYPES = ["admin", "api"];
 
@@ -219,7 +220,7 @@ function validateInput(opts: {
     throw new Error(`--with 仅支持 caffeine|redis: ${opts.cacheType}`);
   }
   if (!VALID_PROJECT_TYPES.includes(opts.type)) {
-    throw new Error(`--type 仅支持 admin|api: ${opts.type}`);
+    throw new Error(`--type 仅支持 admin|api（定时任务使用 admin）: ${opts.type}`);
   }
   if (opts.pkg.split(".").some((part) => ["package", "class", "interface", "enum", "record"].includes(part))) {
     throw new Error(`package 含 Java 保留字: ${opts.pkg}`);
@@ -228,6 +229,7 @@ function validateInput(opts: {
 
 function moduleType(artifactId: string, fallbackType: string): string {
   if (artifactId.includes("admin")) return "admin";
+  if (artifactId.endsWith("-job")) throw new Error("独立 Job Starter 已移除，请在 admin 模块注册任务");
   if (artifactId.includes("api")) return "api";
   return fallbackType;
 }
@@ -501,7 +503,7 @@ function buildModulePom(vars: {
 `;
 }
 
-function buildApplicationJava(pkg: string, type: string, scanBasePackage?: string): string {
+function buildApplicationJava(pkg: string, scanBasePackage?: string): string {
   const imports = [
     "org.springframework.boot.SpringApplication",
     "org.springframework.boot.autoconfigure.SpringBootApplication",
@@ -591,7 +593,7 @@ RUN ln -sf /usr/share/zoneinfo/\$TZ /etc/localtime && echo \$TZ > /etc/timezone
 ENV JAVA_OPTS="${jvmOptions}"
 
 COPY \${JAR_FILE} app.jar
-ENTRYPOINT ["sh", "-c", "java \$JAVA_OPTS -jar app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java \$JAVA_OPTS -jar app.jar"]
 `;
 }
 
@@ -611,6 +613,7 @@ function buildAllApplicationsCompose(applications: ModuleSpec[]): string {
     ports:
       - '${serverPort}:${serverPort}'
     restart: always
+    stop_grace_period: 75s
     environment:
       - TZ=Asia/Shanghai
       - JAVA_OPTS=-Xmx256m -Xms256m -XX:+UnlockExperimentalVMOptions -XX:+UseZGC -Dfile.encoding=UTF-8
@@ -695,7 +698,7 @@ function generateProject(opts: {
     const pom = buildPom({ groupId, artifactId, pkg, cacheType: normalizedCache, type: normalizedType });
     writeFile(path.join(output, "pom.xml"), pom);
 
-    const appJava = buildApplicationJava(pkg, normalizedType);
+    const appJava = buildApplicationJava(pkg);
     writeFile(path.join(output, "src", "main", "java", packageToPath(pkg), "Application.java"), appJava);
     writeFile(
       path.join(output, "src", "main", "resources", "application.yml"),
@@ -734,7 +737,7 @@ function generateProject(opts: {
       const pkgForModule = modulePackage(pkg, module.artifactId);
       writeFile(
         path.join(moduleDir, "src", "main", "java", packageToPath(pkgForModule), "Application.java"),
-        buildApplicationJava(pkgForModule, module.type, pkg),
+        buildApplicationJava(pkgForModule, pkg),
       );
       writeFile(
         path.join(moduleDir, "src", "main", "resources", "application.yml"),
@@ -797,7 +800,7 @@ function generateProject(opts: {
     writeFile(path.join(output, ".dockerignore"), "**\n!**/target/\n!**/target/*.jar\n");
     const overrides = apps.map(m => `  ${m.artifactId === "." ? artifactId : m.artifactId}:
     environment:
-      SPRING_PROFILES_ACTIVE: prod`).join("\n");
+      SPRING_PROFILES_ACTIVE: prod${m.type === "admin" ? "\n      IBOOT_FILE_UPLOAD: ${IBOOT_FILE_UPLOAD:-false}" : ""}`).join("\n");
     writeFile(path.join(output, "compose.release.yml"), `services:
 ${overrides}
   admin-web-ui:
@@ -805,8 +808,11 @@ ${overrides}
     ports: ["\${WEB_PORT:-3000}:80"]
     depends_on: [${service}]
 `);
-    if (opts.example) generateCrud(output, "biz_product", "商品管理", "public", false, true);
-    fs.appendFileSync(path.join(output, "README.md"), "\n本地快速启动：node dev.mjs（需 Docker、Maven、pnpm）。首次超管 iboot 密码见 .env.dev.local。停止依赖：node dev.mjs down。外部库首启须设置 IBOOT_ADMIN_PASSWORD。\n");
+    if (opts.example) generateCrud(output, "biz_product", "商品管理", "public", false, true, {
+      dict: ["featured=sys_yes_no"], image: ["cover_url"], attachment: ["manual_url"],
+      range: ["price", "production_date", "listed_at"]
+    });
+    fs.appendFileSync(path.join(output, "README.md"), "\n**部署限制：同一数据库和 schema 只运行一个管理后端，更新时先停旧实例再启动新实例，避免重复调度。**\n\n本地快速启动：node dev.mjs（需 Docker、Maven、pnpm）。首次超管 iboot 密码见 .env.dev.local。停止依赖：node dev.mjs down。外部库首启须设置 IBOOT_ADMIN_PASSWORD。\n");
   }
   console.log(`[i-boot4] 工程已生成: ${output}`);
   const webSummary = modules && adminWeb
@@ -831,7 +837,7 @@ program
   .requiredOption("--artifactId <artifactId>", "Maven artifactId")
   .option("--package <package>", "Java 包名")
   .option("--with <cache>", "缓存类型 caffeine|redis", "caffeine")
-  .option("--type <type>", "工程类型 admin|api", "admin")
+  .option("--type <type>", "工程类型 admin|api（定时任务使用 admin）", "admin")
   .option("--modules <modules>", "多模块列表，逗号分隔；以 -core 结尾的模块作为公共核心模块")
   .option("--example", "生成可运行商品管理示例")
   .option("--no-admin-web", "不生成 demo-admin-web 管理后台前端模块")
@@ -890,15 +896,37 @@ program.command("create")
     }
   });
 
+program.command("upgrade")
+  .option("-o, --output <dir>", "已生成的管理工程", ".")
+  .option("--export <dir>", "导出到新建目录供对比，不修改业务工程")
+  .action(opts => {
+    try {
+      upgrade(path.resolve(opts.output), I_BOOT4_VERSION, opts.export);
+    } catch (error: any) {
+      program.error(error.message);
+    }
+  });
+
 program.command("generate").command("crud")
   .requiredOption("--table <table>", "PostgreSQL 表名")
   .option("--title <title>", "菜单标题")
+  .option("--design <html>", "输出本地可视化配置页，不写业务代码")
+  .option("--ai <program>", "设计时调用本机模型命令，从标准输入读取提示并输出 JSON")
+  .option("--tree <column>", "树形上级列，根节点使用 NULL")
+  .option("--lookup <relation>", "关联列=关联表.显示列")
+  .option("--detail <relation>", "明细表.主表外键列")
+  .option("--image <columns...>", "图片地址列")
+  .option("--attachment <columns...>", "附件地址列")
+  .option("--range <columns...>", "数值、日期或时间范围查询列")
+  .option("--dict <bindings...>", "绑定字典，例如 dic_status=sys_status_code featured=sys_yes_no")
   .option("--schema <schema>", "表所在 schema", "public")
   .option("--local", "通过 dev.mjs 启动的 PostgreSQL 读取表结构")
   .option("-o, --output <dir>", "已生成的管理工程", ".")
   .action(opts => {
     try {
-      generateCrud(path.resolve(opts.output), opts.table, opts.title || opts.table, opts.schema, opts.local);
+      if (opts.design) return designCrud(opts);
+      if (opts.ai) throw new Error("--ai 只用于 --design 预览");
+      generateCrud(path.resolve(opts.output), opts.table, opts.title || opts.table, opts.schema, opts.local, false, opts);
     } catch (error: any) {
       program.error(error.message);
     }

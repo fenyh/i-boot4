@@ -9,6 +9,7 @@ services:
     ports:
       - '8081:8081'
     restart: always
+    stop_grace_period: 75s
     environment:
       - TZ=Asia/Shanghai
       - JAVA_OPTS=-Xmx256m -Xms256m -XX:+UnlockExperimentalVMOptions -XX:+UseZGC -Dfile.encoding=UTF-8

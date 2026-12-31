@@ -13,7 +13,7 @@ public class DatabaseHealthJob implements BaseJobService {
     }
 
     @Override
-    public void exec() {
+    public void exec(String parameter) {
         jdbc.queryForObject("SELECT 1", Integer.class);
     }
 }

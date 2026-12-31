@@ -69,7 +69,6 @@ public class SysDicTypeDataController {
 
     @Operation(summary = "查询字典类型")
     @GetMapping("/type/get")
-    //@UOperationLog(moduleName = "字典管理", operation = IOperationLogEnum.QUERY)
     //@SaCheckPermission("sys:dic:type:get")
     @SaIgnore
     public SysDicTypeOutDto getDicType(@ParameterObject @Valid BaseValidIdIdDto dto) {
@@ -78,7 +77,6 @@ public class SysDicTypeDataController {
 
     @Operation(summary = "查询字典数据")
     @GetMapping("/data/get")
-    //@UOperationLog(moduleName = "字典管理", operation = IOperationLogEnum.QUERY)
     @SaCheckPermission("sys:dic:data:get")
     public SysDicDataOutDto getDicData(@ParameterObject @Valid BaseValidIdIdDto dto) {
         return BeanUtils.toBean(sysDicDataService.getById(dto.getId()), SysDicDataOutDto.class);
@@ -86,7 +84,6 @@ public class SysDicTypeDataController {
 
     @Operation(summary = "分页字典类型")
     @GetMapping("/type/page")
-    //@UOperationLog(moduleName = "字典管理", operation = IOperationLogEnum.QUERY_PAGE)
     @SaCheckPermission("sys:dic:type:page")
     public PageResult<SysDicTypeOutDto> pageDicType(@ParameterObject @Valid SysDicTypePageDto dto) {
         return sysDicTypeService.pageDicType(dto);
@@ -120,7 +117,6 @@ public class SysDicTypeDataController {
 
     @Operation(summary = "全部字典枚举")
     @GetMapping("/type/all")
-    //@UOperationLog(moduleName = "字典内容", operation = IOperationLogEnum.QUERY_LIST)
     //@SaCheckPermission("sys:dic:type:all")
     @SaIgnore
     public List<SysDicTypeEnumOutDto> allDicType(@ParameterObject @Valid SysDicDataStatusInDto dto) {
@@ -129,7 +125,6 @@ public class SysDicTypeDataController {
 
     @Operation(summary = "单个字典枚举（根据DicTypeCode）,过滤可用状态")
     @GetMapping("/type/one")
-    //@UOperationLog(moduleName = "字典内容", operation = IOperationLogEnum.QUERY)
     //@SaCheckPermission("sys:dic:type:one")
     @SaIgnore
     public SysDicTypeEnumOutDto oneDicType(@ParameterObject @Valid SysDicDataPageDto dto) {
@@ -138,7 +133,6 @@ public class SysDicTypeDataController {
 
     @Operation(summary = "单个字典枚举列表（根据DicTypeCode）")
     @GetMapping("/type/list")
-    //@UOperationLog(moduleName = "字典内容", operation = IOperationLogEnum.QUERY)
     //@SaCheckPermission("sys:dic:status:one")
     @SaIgnore
     public List<SysDicDataOutDto> oneDicTypeList(@ParameterObject @Valid SysDicDataTypeInDto dto) {

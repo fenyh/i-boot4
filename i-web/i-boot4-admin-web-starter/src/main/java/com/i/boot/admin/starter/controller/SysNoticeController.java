@@ -58,7 +58,6 @@ public class SysNoticeController {
 
     @Operation(summary = "查询通知")
     @GetMapping("/get")
-    //@UOperationLog(moduleName = "通知管理", operation = IOperationLogEnum.QUERY)
     @SaCheckPermission("sys:notice:get")
     public SysNoticeOutDto getNotice(@ParameterObject @Valid BaseValidIdIdDto dto) {
         return BeanUtils.toBean(sysNoticeService.getById(dto.getId()), SysNoticeOutDto.class);
@@ -66,7 +65,6 @@ public class SysNoticeController {
 
     @Operation(summary = "通知分页")
     @GetMapping("/page")
-    //@UOperationLog(moduleName = "通知管理", operation = IOperationLogEnum.QUERY_PAGE)
     @SaCheckPermission("sys:notice:page")
     public PageResult<SysNoticeOutDto> pageNotice(@ParameterObject @Valid SysNoticePageDto dto) {
         return sysNoticeService.pageNotice(dto);

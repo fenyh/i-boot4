@@ -64,7 +64,6 @@ public class SysParamController {
 
     @Operation(summary = "查参数配置")
     @GetMapping("/get")
-    //@UOperationLog(moduleName = "参数配置", operation = IOperationLogEnum.UPDATE)
     @SaCheckPermission("sys:param:get")
     public SysParamOutDto get(@Valid @ParameterObject BaseValidIdIdDto dto) {
         SysParam sysParam = sysParamService.getById(dto.getId());
@@ -74,7 +73,6 @@ public class SysParamController {
 
     @Operation(summary = "分页列表查询")
     @GetMapping("/page")
-    //@UOperationLog(moduleName = "参数配置", operation = IOperationLogEnum.QUERY_PAGE)
     @SaCheckPermission("sys:param:page")
     public PageResult<SysParamOutDto> page(@Valid @ParameterObject SysParamPageDto dto) {
         return sysParamService.page(dto);

@@ -28,7 +28,6 @@ public class SysCaptchaController {
 
     @Operation(summary = "获取图形验证码(浏览器session方式)")
     @GetMapping("/get1")
-    //@UOperationLog(moduleName = "验证码模块", operation = IOperationLogEnum.QUERY)
     public void getCaptcha(HttpServletRequest request, HttpServletResponse response) {
 
         captchaService.getCaptcha(request, response);

@@ -73,7 +73,6 @@ public class SysMenuController {
 
     @Operation(summary = "菜单详情")
     @GetMapping("/get")
-    //@UOperationLog(moduleName = "菜单管理", operation = IOperationLogEnum.QUERY)
     @SaCheckPermission("sys:menu:get")
     public SysMenuOutDto getMenu(@ParameterObject @Valid BaseValidIdIdDto dto) {
         return BeanUtils.toBean(sysMenuService.getById(dto.getId()), SysMenuOutDto.class);
@@ -81,7 +80,6 @@ public class SysMenuController {
 
     @Operation(summary = "查询全部菜单列表")
     @GetMapping("/list")
-    //@UOperationLog(moduleName = "菜单管理", operation = IOperationLogEnum.QUERY_LIST)
     //@SaCheckPermission("sys:menu:list")
     @SaIgnore
     public List<SysMenuOutDto> listMenu(@ParameterObject @Valid SysMenuPageDto dto) {
@@ -90,7 +88,6 @@ public class SysMenuController {
 
     @Operation(summary = "查询登录用户菜单")
     @GetMapping("/list/user")
-    //@UOperationLog(moduleName = "菜单管理", name = "用户菜单查询", operation = IOperationLogEnum.CUSTOM)
     //@SaCheckPermission("sys:menu:list:user")
     @SaIgnore
     public List<SysMenuOutDto> listUserMenu() {

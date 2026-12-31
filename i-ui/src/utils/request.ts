@@ -15,8 +15,7 @@ request.interceptors.response.use(
   (response) => {
     // 后端统一包装为 {code, data, msg}，直接透传 data
     const res = response.data
-    // 业务层 code < 0 视为未授权/登录失效（如 -1：Token 失效），自动跳转登录页
-    if (res && typeof res.code !== 'undefined' && res.code < 0) {
+    if (res?.code === 3103) {
       localStorage.removeItem('perms')
       localStorage.removeItem('userInfo')
       if (location.pathname !== '/login') {

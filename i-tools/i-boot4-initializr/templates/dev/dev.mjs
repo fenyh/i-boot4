@@ -31,6 +31,7 @@ env.SPRING_PROFILES_ACTIVE = 'dev'
 const run = (cmd, args) => execFileSync(cmd, args, { stdio: 'inherit' })
 if (process.argv[2] === 'verify') {
   env.IBOOT_VERIFY_LOCAL = 'true'
+  env.IBOOT_FILE_DIR = process.cwd() + '/target/verify-files/'
   run('mvn', ['clean', 'verify'])
   run('pnpm', ['--dir', web, 'install', '--ignore-workspace', '--frozen-lockfile'])
   run('pnpm', ['--dir', web, 'test'])

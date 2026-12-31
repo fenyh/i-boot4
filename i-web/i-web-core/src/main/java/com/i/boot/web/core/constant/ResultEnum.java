@@ -21,7 +21,6 @@ public enum ResultEnum {
     U_ERROR(3101, "业务异常，请稍后再试"),
     LOGIN_ERROR(3102, "用户名或密码错误"),
     LOGIN_INVALID_ERROR(3103, "登录失效，请重新登录"),
-    TOKEN_INVALID_ERROR(-1, "未能读取到有效Token"),
     NOT_PERMISSION_ERROR(3104, "无访问权限，请联系管理员"),
     LOGIN_NO_USER_ERROR(3105, "暂无该用户信息，需要添加请联系管理员"),
     USER_DISABLE_ERROR(3106, "该用户被禁用，请联系管理员"),

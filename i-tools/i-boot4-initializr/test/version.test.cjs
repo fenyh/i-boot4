@@ -13,5 +13,7 @@ test("CLI 版本与框架 revision 保持一致", () => {
   const revision = rootPom.match(/<revision>([^<]+)<\/revision>/)?.[1];
   assert.ok(revision, "根 pom.xml 应声明 revision");
   assert.equal(cliPackage.version, revision);
+  const ui = JSON.parse(fs.readFileSync(path.join(rootDir, "i-ui/package.json"), "utf-8"));
+  assert.equal(ui.version, revision);
   assert.match(cliSource, new RegExp(`const I_BOOT4_VERSION = "${revision}";`));
 });

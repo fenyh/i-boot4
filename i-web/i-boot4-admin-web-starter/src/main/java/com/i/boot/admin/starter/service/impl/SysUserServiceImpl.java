@@ -65,8 +65,6 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
     @Resource
     private RSA rsa;
     @Resource
-    private HttpServletRequest httpServletRequest;
-    @Resource
     private SysParamService sysParamService;
 
     @Resource
@@ -117,7 +115,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
         iCache.del(pswErrorCountRedisKey);
 
         sysUser.setLastLoginTime(new Date());
-        sysUser.setIp(IpUtils.getIpAddr(httpServletRequest));
+        sysUser.setIp(IpUtils.getIpAddr(request));
         this.updateById(sysUser, true);
 
         SysUserDetailsOutDto sysUserDetailsOutDto = BeanUtils.toBean(sysUser, SysUserDetailsOutDto.class);
@@ -249,8 +247,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
         sysUser.setId(dto.getId());
         sysUser.setPsd(passwordHash);
         boolean updated = this.updateById(sysUser);
-        //重置密码后强制下线，要求使用新密码重新登录
-        StpUtil.logout(dto.getId());
+        if (updated) {
+            StpUtil.logout(dto.getId());
+        }
         return updated;
     }
 

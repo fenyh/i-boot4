@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,11 +11,23 @@ let passed = false
 try {
   run('node', cli, 'init', '--example', '--artifactId', 'acceptance', '--groupId', 'com.acme',
     '--package', 'com.acme.acceptance', '--with', process.env.IBOOT_CACHE || 'caffeine', '-o', root)
+  copyFileSync(new URL('./JobFlowTest.java', import.meta.url),
+    join(root, 'src/test/java/com/acme/acceptance/business/product/JobFlowTest.java'))
   run('node', 'dev.mjs', 'verify')
-  const sql = 'CREATE TABLE biz_customer (id bigint PRIMARY KEY, customer_name varchar(60) NOT NULL, score integer)'
+  const sql = `CREATE TABLE biz_group (id bigint PRIMARY KEY, group_name text NOT NULL);
+    CREATE TABLE biz_customer (id bigint PRIMARY KEY, parent_id bigint REFERENCES biz_customer(id),
+    group_id bigint REFERENCES biz_group(id), photo text, contract_url text, customer_name varchar(60) NOT NULL, dic_status varchar(1), featured integer, score integer, active boolean, birthday date, joined_at timestamp);
+    CREATE TABLE biz_item (id bigint PRIMARY KEY, customer_id bigint NOT NULL REFERENCES biz_customer(id),
+    item_name text NOT NULL, quantity integer NOT NULL CHECK (quantity > 0));`
   run('docker', 'compose', '--env-file', '.env.dev.local', '-f', 'compose.dev.yml',
     'exec', '-T', 'db', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', sql)
-  run('node', cli, 'generate', 'crud', '--table', 'biz_customer', '--title', '客户管理', '--local')
+  run('node', cli, 'generate', 'crud', '--table', 'biz_customer', '--local', '--design', 'customer.html')
+  run('node', cli, 'generate', 'crud', '--table', 'biz_customer', '--title', '客户管理', '--dict',
+    'dic_status=sys_status_code', 'featured=sys_yes_no', '--image', 'photo', '--attachment', 'contract_url',
+    '--range', 'score', 'birthday', 'joined_at', '--tree', 'parent_id', '--lookup', 'group_id=biz_group.group_name',
+    '--detail', 'biz_item.customer_id', '--local')
+  copyFileSync(new URL('./RelationFlowTest.java', import.meta.url),
+    join(root, 'src/test/java/com/acme/acceptance/business/product/RelationFlowTest.java'))
   run('node', 'dev.mjs', 'verify')
   run('node', 'deliver.mjs')
   await checkImages()
@@ -40,7 +52,8 @@ async function checkImages() {
     const backend = docker('run', '-d', '--network', network, '--network-alias', 'acceptance',
       '--env-file', '.env.dev.local', '-e', 'SPRING_PROFILES_ACTIVE=prod', '-e', 'POSTGRES_HOST=db',
       '-e', 'POSTGRES_DATABASE=postgres', '-e', 'POSTGRES_USERNAME=postgres', '-e', 'POSTGRES_SCHEMA=public',
-      '-e', 'REDIS_HOST=redis', compose('config', '--images', 'acceptance'))
+      '-e', 'REDIS_HOST=redis', '-e', 'IBOOT_FILE_UPLOAD=' + (process.env.IBOOT_FILE_UPLOAD || 'false'),
+      compose('config', '--images', 'acceptance'))
     containers.push(backend)
     const web = docker('run', '-d', '--network', network, '-p', '127.0.0.1::80', compose('config', '--images', 'admin-web-ui').split('\n').find(name => name.endsWith('-admin-web-ui')))
     containers.push(web)

@@ -21,13 +21,29 @@ public class {{model}}Controller {
         return service.pageByKeyword(query);
     }
 
-    @PostMapping("/add")
+{{#tree}}    @GetMapping("/parents")
+    @SaCheckPermission("biz:{{key}}:page")
+    public java.util.List<{{model}}> parents() {
+        return service.parents();
+    }
+
+{{/tree}}{{#lookup}}    @GetMapping("/choices")
+    @SaCheckPermission("biz:{{key}}:page")
+    public java.util.List<java.util.Map<String, Object>> choices() {
+        return service.choices();
+    }
+
+{{/lookup}}{{#detail}}    @GetMapping("/details")
+    @SaCheckPermission("biz:{{key}}:page")
+    public java.util.List<{{model}}Line> details(@RequestParam Long id) {
+        return service.details(id);
+    }
+
+{{/detail}}    @PostMapping("/add")
     @OperationLog(moduleName = "{{title}}", operation = OperationLogEnum.ADD)
     @SaCheckPermission("biz:{{key}}:add")
     public Long add(@Valid @RequestBody {{model}} row) {
-        row.setId(null);
-        service.save(row);
-        return row.getId();
+        return service.create(row);
     }
 
     @PostMapping("/update")
@@ -35,13 +51,13 @@ public class {{model}}Controller {
     @SaCheckPermission("biz:{{key}}:update")
     public boolean update(@Valid @RequestBody {{model}} row) {
         if (row.getId() == null) throw new IllegalArgumentException("缺少记录 ID");
-        return service.updateById(row, false);
+        return service.edit(row);
     }
 
     @PostMapping("/del")
     @OperationLog(moduleName = "{{title}}", operation = OperationLogEnum.DEL)
     @SaCheckPermission("biz:{{key}}:del")
     public boolean delete(@Valid @RequestBody BaseValidIdIdDto row) {
-        return service.removeById(row.getId());
+        return service.delete(row.getId());
     }
 }

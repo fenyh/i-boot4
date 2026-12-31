@@ -26,6 +26,9 @@ public class SysJob extends BaseUpdateTimeEntity {
     @Column(value = "job_name")
     private String jobName;
 
+    @Column("job_param")
+    private String jobParam;
+
     /**
      * 定时任务描述
      */

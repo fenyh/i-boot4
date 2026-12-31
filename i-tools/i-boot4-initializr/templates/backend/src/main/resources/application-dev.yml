@@ -59,10 +59,10 @@ dromara:
       - platform: local
         enable-storage: true
         enable-access: true
-        domain: http://127.0.0.1:${symbol_dollar}{server.port}${symbol_dollar}{server.servlet.context-path}/file/
+        domain: /apis/file/
         base-path:
         path-patterns: /file/**
-        storage-path: /tmp/upload/file/
+        storage-path: ${symbol_dollar}{IBOOT_FILE_DIR:/tmp/upload/file/}
 sa-token:
   annotation:
     ignore: false

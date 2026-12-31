@@ -210,6 +210,14 @@ test("单模块按工程类型选择 starter 并生成根协作文件", () => {
   assert.doesNotMatch(read(path.join(output, "README.md")), /undefined/);
 });
 
+test("独立 job 已移除，拒绝生成无效的执行器", () => {
+  const output = tempOutput("job");
+  assert.throws(() => generateProject({
+    groupId: "com.acme", artifactId: "acme-job", pkg: "com.acme.job",
+    cacheType: "caffeine", type: "job", output,
+  }), /定时任务使用 admin/);
+});
+
 test("生成配置不携带明文口令和硬编码密钥", () => {
   const output = tempOutput("security");
   fs.rmSync(output, { recursive: true, force: true });
@@ -311,7 +319,7 @@ test("生成的 Dockerfile 明确复制 Maven 可执行 jar", () => {
   const dockerfile = read(path.join(output, "Dockerfile"));
   assert.match(dockerfile, /ARG JAR_FILE=target\/acme-admin\.jar/);
   assert.match(dockerfile, /COPY \$\{JAR_FILE\} app\.jar/);
-  assert.match(dockerfile, /java \$JAVA_OPTS -jar app\.jar/);
+  assert.match(dockerfile, /exec java \$JAVA_OPTS -jar app\.jar/);
   assert.doesNotMatch(dockerfile, /java \$\{JAVA_OPTS\} -jar acme-admin\.jar/);
   const compose = read(path.join(output, "docker-compose.yml"));
   assert.doesNotMatch(compose, /\/home\/lin\/app\/acme-admin\/:\/home\/lin\/app\/acme-admin\//);
@@ -332,6 +340,7 @@ test("生成的 Dockerfile 明确复制 Maven 可执行 jar", () => {
     output: multiOutput,
   });
   const multiDockerfile = read(path.join(multiOutput, "Dockerfile"));
+  assert.match(multiDockerfile, /exec java \$JAVA_OPTS -jar app\.jar/);
   assert.match(multiDockerfile, /ARG APP_MODULE=demo-admin-api/);
   assert.match(multiDockerfile, /ARG JAR_FILE=\$\{APP_MODULE\}\/target\/\$\{APP_MODULE\}\.jar/);
   assert.match(multiDockerfile, /COPY \$\{JAR_FILE\} app\.jar/);
@@ -383,6 +392,7 @@ test("baseline 外链菜单不写入旧环境地址", () => {
   });
   const baseline = read(path.join(output, "src/main/resources/db/migration/V2026__baseline.sql"));
   assert.doesNotMatch(baseline, /8\.134\.190\.95|:18081/);
+  assert.doesNotMatch(baseline, /sys:job:xxl|\/u-job-admin\/|194749554655993856/);
   assert.match(baseline, /'\/monitor\/wallboard'/);
 });
 
@@ -433,6 +443,49 @@ test("商品示例拒绝重复生成，保留已有业务修改", () => {
   assert.throws(() => generateCrud(output, "biz_product", "商品管理", "public", false, true), /未覆盖/);
   assert.deepEqual(fs.readdirSync(dir), migrations);
   assert.equal(read(file), before);
+});
+
+test("字典绑定错误时不写入业务文件", () => {
+  const output = tempOutput("invalid-dict");
+  generateProject({ groupId: "com.acme", artifactId: "shop", pkg: "com.acme.shop",
+    cacheType: "caffeine", type: "admin", output });
+  const { generateCrud } = require("../dist/crud.js");
+  const generate = (...bindings) => generateCrud(output, "biz_product", "商品管理", "public", false, true, { dict: bindings });
+  assert.throws(() => generate("featured="), /绑定格式/);
+  assert.throws(() => generate("missing=sys_yes_no"), /找不到/);
+  assert.throws(() => generate("available=sys_yes_no"), /文本或整数/);
+  assert.throws(() => generate("featured=sys_yes_no", "featured=sys_status_code"), /重复绑定/);
+  assert.throws(() => generate("featured=x", "product_name=y", "remark=z", "cover_url=a", "manual_url=b"), /未绑定字典或文件/);
+  assert.equal(fs.existsSync(path.join(output, "shop-web/src/views/business/product/List.vue")), false);
+});
+
+test("文件和范围参数拒绝类型错误与同列多重绑定", () => {
+  const output = tempOutput("invalid-fields");
+  generateProject({ groupId: "com.acme", artifactId: "shop", pkg: "com.acme.shop",
+    cacheType: "caffeine", type: "admin", output });
+  const { generateCrud } = require("../dist/crud.js");
+  const generate = options => generateCrud(output, "biz_product", "商品管理", "public", false, true, options);
+  assert.throws(() => generate({ image: ["price"] }), /文件地址需要文本列/);
+  assert.throws(() => generate({ range: ["product_name"] }), /范围仅支持/);
+  assert.throws(() => generate({ image: ["cover_url"], attachment: ["cover_url"] }), /字段绑定冲突/);
+  assert.throws(() => generate({ dict: ["featured=sys_yes_no"], image: ["featured"] }), /字段绑定冲突/);
+});
+
+test("同版本升级识别公共组件定制，只向新目录导出", () => {
+  const { upgrade } = require("../dist/upgrade.js");
+  const output = tempOutput("upgrade");
+  generateProject({ groupId: "com.acme", artifactId: "shop", pkg: "com.acme.shop",
+    cacheType: "caffeine", type: "admin", output });
+  const version = require("../package.json").version;
+  assert.equal(upgrade(output, version).size, 0);
+  const file = "shop-web/src/components/ICrud.vue";
+  const original = read(path.join(output, file));
+  fs.writeFileSync(path.join(output, file), "custom");
+  const destination = tempOutput("candidate");
+  upgrade(output, version, destination);
+  assert.equal(read(path.join(output, file)), "custom");
+  assert.equal(read(path.join(destination, file)), original);
+  assert.throws(() => upgrade(output, version, destination), /EEXIST/);
 });
 
 test("非管理应用拒绝生成依赖管理 starter 的示例", () => {

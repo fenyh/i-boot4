@@ -4,6 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.i.boot.admin.starter.annotation.OperationLog;
 import com.i.boot.admin.starter.service.JobScheduler;
 import jakarta.validation.constraints.*;
+import java.util.List;
 import com.i.boot.admin.starter.dto.SysJobOutDto;
 import com.i.boot.admin.starter.dto.SysJobQueryDto;
 import com.i.boot.admin.starter.dto.SysJobStartInDto;
@@ -55,13 +56,19 @@ public class SysJobController {
     public record Switch(@NotBlank String jobName, @NotNull @Pattern(regexp = "[01]") String dicStatus) {}
 
     public record Settings(@NotBlank String jobName, @NotBlank @Size(max = 255) String jobCron,
-                           @Size(max = 255) String jobDesc) {}
+                           @Size(max = 255) String jobDesc, @Size(max = 1024) String jobParam) {}
+
+    @SaCheckPermission("sys:job:configure")
+    @PostMapping("/preview")
+    public List<String> preview(@RequestBody @Valid Settings dto) {
+        return scheduler.preview(dto.jobCron());
+    }
 
     @SaCheckPermission("sys:job:configure")
     @PostMapping("/configure")
     @OperationLog(moduleName = "定时任务管理", operation = OperationLogEnum.UPDATE)
     public Boolean configure(@RequestBody @Valid Settings dto) {
-        scheduler.configure(dto.jobName(), dto.jobCron(), dto.jobDesc());
+        scheduler.configure(dto.jobName(), dto.jobCron(), dto.jobDesc(), dto.jobParam());
         return true;
     }
 
@@ -74,7 +81,6 @@ public class SysJobController {
     @Operation(summary = "分页查询")
     @SaCheckPermission("sys:job:page")
     @GetMapping("/page")
-    //@UOperationLog(moduleName = "定时任务管理", operation = IOperationLogEnum.QUERY_PAGE)
     public PageResult<SysJobOutDto> page(@ParameterObject @Valid SysJobQueryDto dto) {
         return sysJobAdminService.page(dto);
     }

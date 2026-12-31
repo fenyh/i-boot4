@@ -4,7 +4,7 @@
 
 用 Spring Boot 4 和 Vue 构建 PostgreSQL 后台管理系统。脚手架生成可独立运行的 Maven 工程和管理前端，内置登录、菜单、角色权限、数据字典和[定时任务](docs/定时任务.md)。接入业务表后，可以一次生成后端接口、管理页面和权限迁移。
 
-**Java 25 · Spring Boot 4.1.1 · MyBatis-Flex · PostgreSQL · Vue 3 · TypeScript · Ant Design Vue**
+**1.0.3-i · Java 25 · Spring Boot 4.1.1 · MyBatis-Flex · PostgreSQL · Vue 3 · TypeScript · Ant Design Vue**
 
 [新建项目](#新建项目) · [从表生成页面](#从表生成页面) · [接手已有项目](docs/新人接手-10分钟.md) · [运行仓库示例](#运行仓库示例) · [虚机部署](docs/虚机部署.md) · [Docker 部署](#docker-部署)
 
@@ -98,31 +98,53 @@ node i-tools/i-boot4-initializr/dist/index.js init \
 
 以新增「客户管理」为例。生成器读取数据库中已经存在的表，因此先让 Flyway 执行建表迁移，再运行生成命令。
 
-**第一步：建表。** 在上面的示例项目中新建 `mall/src/main/resources/db/migration/V20261230__create_customer.sql`。如果项目已有其他迁移，改用比当前最大版本更高的唯一版本号。
+**第一步：建表。** 在上面的示例项目中新建 `mall/src/main/resources/db/migration/V20270101__create_customer.sql`。如果项目已有其他迁移，改用比当前最大版本更高的唯一版本号。
 
 ```sql
 CREATE TABLE biz_customer (
     id bigint PRIMARY KEY,
     customer_name varchar(60) NOT NULL,
-    score integer
+    score integer,
+    dic_status varchar(1) NOT NULL,
+    featured integer,
+    photo text,
+    document_url text,
+    joined_at timestamp(0)
 );
 
 COMMENT ON COLUMN biz_customer.customer_name IS '客户名称';
 COMMENT ON COLUMN biz_customer.score IS '积分';
+COMMENT ON COLUMN biz_customer.dic_status IS '状态';
+COMMENT ON COLUMN biz_customer.featured IS '是否推荐';
+COMMENT ON COLUMN biz_customer.photo IS '照片';
+COMMENT ON COLUMN biz_customer.document_url IS '公开资料';
+COMMENT ON COLUMN biz_customer.joined_at IS '加入时间';
 ```
 
 **第二步：生成代码。** 启动或重启 `node mall/dev.mjs`，等后端完成迁移后，在另一个终端执行：
 
 ```bash
 node i-tools/i-boot4-initializr/dist/index.js generate crud \
-  --table biz_customer --title 客户管理 --local -o ./mall
+  --table biz_customer --title 客户管理 --local -o ./mall \
+  --dict dic_status=sys_status_code featured=sys_yes_no \
+  --image photo --attachment document_url --range score joined_at
 ```
 
 `--local` 通过开发容器读取表结构。连接外部数据库时，配置本机 `psql` 的连接环境变量，去掉 `--local`，用 `--schema` 指定目标模式（默认 `public`）。
 
-表需要非自增的 `bigint` 单主键 `id` 和至少一个文本字段。生成器用第一个文本字段做查询条件，用列注释做字段标题，支持 `varchar`、`text`、`integer`、`bigint` 和 `numeric`。目标文件已存在时会停止，不会覆盖已有代码。
+`--dict` 可省略。每项写成 `数据库列名=已有字典编码`，多项用空格分隔。示例使用内置的状态和是否字典。生成后，表单用下拉框选择，列表显示字典标签，查询时按编码精确匹配，多个条件与关键词同时生效。表中保存编码，不保存显示名。绑定支持 `varchar`、`text`、`integer`、`bigint`；整数列请使用整数编码。生成器不创建字典，也不校验字典内容。
 
-**第三步：检查结果。** 重启前后端，让 Flyway 写入菜单和角色授权。重新登录后打开[客户管理](http://localhost:3000/business/customer)，新增客户、按名称查询、修改积分并删除测试记录。
+用 `--image` 或 `--attachment` 指定 `text` 或长度足够的 `varchar` 列，每列保存一个上传地址。图片可预览，附件可下载。上传立即生效，移除、替换或取消表单不会删除存储中的文件。
+
+`--range` 支持整数、数值、日期和无时区时间戳。起止值均包含在范围内，可单独填写。接口参数为字段驼峰名加 `Start` 或 `End`，如 `scoreStart=0&scoreEnd=100`。同一列只能指定一种用途。
+
+表需要非自增的 `bigint` 单主键 `id` 和至少一个未绑定字典或文件的文本字段。生成器用第一个未绑定字典或文件的文本字段做查询条件，用列注释做字段标题，支持 `varchar`、`text`、`integer`、`bigint`、`numeric`、`boolean`、`date` 和 `timestamp without time zone`。目标文件已存在时会停止，不会覆盖已有代码。
+
+布尔值可选“是”或“否”，可空列还可清空。日期格式为 `yyyy-MM-dd`，时间戳按本地时间精确到秒（`yyyy-MM-dd HH:mm:ss`），不做时区转换。需要保留小数秒的列不适合用此表单编辑。
+
+**生产上传配置。** 开发环境默认启用。生产环境默认关闭，需要时给管理端设置 `IBOOT_FILE_UPLOAD=true`（Compose 在运行 `node deliver.mjs up` 前导出该变量）。本地存储默认目录为 `/tmp/upload/file/`，正式使用时将持久化目录挂载到该路径；虚机可用 `IBOOT_FILE_DIR` 指定可写目录，以斜杠结尾。上传需登录，生成的 `/apis/file/` 地址可直接访问，只用于公开文件。
+
+**第三步：检查结果。** 重启前后端，让 Flyway 写入菜单和角色授权。重新登录后打开[客户管理](http://localhost:3000/business/customer)，新增客户、按名称和状态组合查询、修改积分并删除测试记录。
 
 | 想继续修改 | 在 `mall/` 中打开 |
 | --- | --- |
@@ -131,6 +153,57 @@ node i-tools/i-boot4-initializr/dist/index.js generate crud \
 | 菜单和按钮授权 | `src/main/resources/db/migration/` 下以 `__biz_customer_menu.sql` 结尾的迁移 |
 
 新增权限时，保持 `sys_menu.permission_mark`、后端 `@SaCheckPermission` 和前端 `v-permission` 一致。页面入口对应 `biz:customer:page`，角色授权记录在 `sys_role_menu`。已执行的迁移保持原样，后续变更另建迁移。
+
+### 树、主从表和关联选择
+
+以下是独立示例，先在新的管理工程中通过 Flyway 建表，再运行生成命令。所有表位于同一个 schema，业务连接的默认 schema 要与生成时一致。
+
+```sql
+CREATE TABLE biz_group (id bigint PRIMARY KEY, group_name text NOT NULL);
+CREATE TABLE biz_store (
+    id bigint PRIMARY KEY,
+    store_name text NOT NULL,
+    parent_id bigint REFERENCES biz_store(id),
+    group_id bigint REFERENCES biz_group(id)
+);
+CREATE TABLE biz_item (
+    id bigint PRIMARY KEY,
+    store_id bigint NOT NULL REFERENCES biz_store(id),
+    item_name text NOT NULL,
+    quantity integer NOT NULL CHECK (quantity > 0)
+);
+```
+
+```bash
+node i-tools/i-boot4-initializr/dist/index.js generate crud --local -o ./mall \
+  --table biz_store --title 门店管理 --tree parent_id \
+  --lookup group_id=biz_group.group_name --detail biz_item.store_id
+```
+
+- `--tree`：根节点的上级为 NULL。树形模式返回全部匹配行，不分页，过滤后缺少上级的行会显示在顶层。不能把自己或下级设为上级，有下级时不能删除。
+- `--lookup`：用关联表的文本列选择和展示名称，按 bigint ID 筛选。选项接口读取指定表全部 ID 和名称，适合当前页面用户均可查看的小型基础表。
+- `--detail`：主表和明细共用主表权限。新增、编辑提交完整的 `details` 数组，已有行保留 ID，省略某行即删除，空数组清空。主从写入在同一事务中，删除主表时同时删除明细。每个页面各支持一个上级列、一个关联选择和一张明细表。
+
+### 可视化配置与 AI 建议
+
+```bash
+node i-tools/i-boot4-initializr/dist/index.js generate crud --local -o ./mall \
+  --table biz_store --title 门店管理 --design store.html
+```
+
+打开新生成的 `store.html` 选择字段用途，按需展开 AI 辅助配置，复制提示词并粘贴模型返回的 JSON，例如 `{"parent_id":"tree","group_id":"lookup:biz_group.group_name"}`。也可在设计命令追加 `--ai /path/to/model-command`，指定程序从标准输入读取包含表名和列信息的提示词，标准输出只返回 JSON 对象。页面不联网；程序是否调用外部服务取决于你的配置。检查后复制命令执行，未安装全局 CLI 时将开头的 `i-boot4` 替换为 `node i-tools/i-boot4-initializr/dist/index.js`。
+
+### 对比工程差异与本地打包
+
+```bash
+node i-tools/i-boot4-initializr/dist/index.js upgrade -o ./mall
+node i-tools/i-boot4-initializr/dist/index.js upgrade -o ./mall --export ./mall-review
+pnpm --dir i-tools/i-boot4-initializr release:local
+```
+
+`upgrade` 检查管理工程根目录及一级模块 POM 的显式 i-boot4 版本和前端公共组件、定时任务页面及请求处理。即使版本号相同也比较文件内容。`--export` 仅向新目录写入候选文件，需手动比对合并。不会改动已有业务代码、迁移或配置。
+
+`release:local` 运行 CLI 测试和 Maven install，将框架 JAR、POM、CLI 压缩包及 SHA-256 清单存入 CLI 的 `target/release-1.0.3-i/`。重复打包请追加新目录名，例如 `release:local target/build-b`。依赖已缓存时可设置 `IBOOT_OFFLINE=true` 让 Maven 离线运行。交付目录不含第三方依赖，不会推送到远程仓库。
 
 ## 运行仓库示例
 
@@ -156,7 +229,7 @@ mvn -f i-demo/i-demo-admin/pom.xml spring-boot:run -Dspring-boot.run.profiles=de
 
 ## 定时任务与初始配置
 
-管理端内置单实例调度器，无需单独启动任务服务。进入「定时任务监控」，可修改 Cron、启停、执行一次和查看记录。新任务默认停用，[注册任务与权限说明](docs/定时任务.md)提供可运行示例。
+管理端内置单实例调度器，无需单独启动任务服务。进入「定时任务管理」，可设置参数、预览未来三次执行时间、启停、执行一次和查看记录。同一数据库和 schema 只运行一个管理后端，部署时先停旧实例。新任务默认停用，[注册任务与权限说明](docs/定时任务.md)提供可运行示例。
 
 - 本版以空数据库为起点。首次迁移为每个管理库生成 RSA 登录密钥，并用环境变量 IBOOT_ADMIN_PASSWORD 初始化 iboot 账号。保留数据库时重启不会重置密码。
 - Demo 的数据库和 Redis 密码也可以通过 POSTGRES_PASSWORD、REDIS_PASSWORD 提供。独立监控服务使用 iboot 和 SBA_PASSWORD 登录，邮件通知默认关闭，按需配置 MAIL_ENABLED、MAIL_HOST、MAIL_USERNAME、MAIL_PASSWORD、MAIL_FROM 和 MAIL_TO。

@@ -25,9 +25,6 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu>
 
     @Override
     public List<SysMenuOutDto> listMenu(final SysMenuPageDto dto) {
-        //if (Objects.nonNull(dto) && (StrUtil.isNotBlank(dto.getMenuName()) || StrUtil.isNotBlank(dto.getDicStatus()))) {
-        // return this.mapper.listMenu(dto);
-        //}
         return this.queryChain()
                 .like(SysMenu::getMenuName, dto.getMenuName(), StrUtil.isNotBlank(dto.getMenuName()))
                 .eq(SysMenu::getDicStatus, dto.getDicStatus(), StrUtil.isNotBlank(dto.getDicStatus()))
