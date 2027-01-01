@@ -60,16 +60,7 @@ public class SysOnlineUserManagerController {
     @SaCheckPermission("sys:online:user:page")
     public PageResult<SysUserOutDto> onlineUserList(@RequestBody @Valid OnlineUserListPageDto dto) {
         int skipCount = (dto.getPageIndex() - 1) * dto.getPageSize();
-        String patternKey = sessionKey + ":login:token:" + "*";
-        Iterable<String> keys = redissonClient.getKeys().getKeysByPattern(patternKey);
-        List<SysUserOutDto> sysUserDetailsOutDtos = new ArrayList<>();
-        for (String key : keys) {
-            String uRedisTemplateString = stringRedisTemplate.opsForValue().get(key);
-            SysUserDetailsOutDto detailsOutDto = SessionContext.readUserInfo(StpUtil.getSessionByLoginId(uRedisTemplateString));
-            if (Objects.nonNull(detailsOutDto)) {
-                sysUserDetailsOutDtos.add(BeanUtils.toBean(detailsOutDto, SysUserOutDto.class));
-            }
-        }
+        List<SysUserOutDto> sysUserDetailsOutDtos = onlineUsers();
         //过滤搜索条件
         sysUserDetailsOutDtos = sysUserDetailsOutDtos.stream().filter(it -> {
             boolean userNameMatch = Objects.isNull(dto.getUserName()) ||
@@ -89,6 +80,20 @@ public class SysOnlineUserManagerController {
         pageResult.setSize(total);
         pageResult.setPages((total + dto.getPageSize() - 1) / dto.getPageSize());
         return pageResult;
+    }
+
+    List<SysUserOutDto> onlineUsers() {
+        String patternKey = sessionKey + ":login:token:" + "*";
+        Iterable<String> keys = redissonClient.getKeys().getKeysByPattern(patternKey);
+        List<SysUserOutDto> sysUserDetailsOutDtos = new ArrayList<>();
+        for (String key : keys) {
+            String uRedisTemplateString = stringRedisTemplate.opsForValue().get(key);
+            SysUserDetailsOutDto detailsOutDto = SessionContext.readUserInfo(StpUtil.getSessionByLoginId(uRedisTemplateString));
+            if (Objects.nonNull(detailsOutDto)) {
+                sysUserDetailsOutDtos.add(BeanUtils.toBean(detailsOutDto, SysUserOutDto.class));
+            }
+        }
+        return sysUserDetailsOutDtos;
     }
 
     @Operation(summary = "在线用户踢下线")

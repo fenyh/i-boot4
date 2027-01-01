@@ -15,6 +15,18 @@
     <dependencies>
         <dependency>
             <groupId>com.i.boot</groupId>
+            <artifactId>i-ai</artifactId>
+            <version>${revision}</version>
+            <!-- 按请求提供 Key，避免启用需要全局 Key 的模型自动配置 -->
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.ai</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>com.i.boot</groupId>
             <artifactId>i-web-core</artifactId>
             <version>${revision}</version>
         </dependency>

@@ -231,6 +231,17 @@ mvn -f i-demo/i-demo-admin/pom.xml spring-boot:run -Dspring-boot.run.profiles=de
 
 另开终端执行上面的前端命令。访问 [登录页](http://localhost:3000/login)，确认验证码能显示。想跟踪一次从页面到数据库的查询，可照着[通知管理实战](docs/新人接手-10分钟.md)添加筛选条件。
 
+## AI 助手
+
+登录后点击顶部「AI 助手」，输入与后台模型服务匹配的 API Key。Key 仅保留在页面内存中，每次请求经管理后端转发给模型服务。刷新、退出登录或点击「清空对话和 Key」即可清除。关闭抽屉仍保留对话。
+
+- 后端默认使用 `i.ai.base-url=https://api.openai.com/v1`、`i.ai.model=gpt-4.1-mini`。切换服务时，在管理后端设置 `I_AI_BASE_URL` 和 `I_AI_MODEL` 后重启。后台查询要求服务支持 `/chat/completions` 的 JSON 模式，请使用不自动联网的模型。无需配置全局 Key。
+- 试问「按部门统计启用用户数，按人数降序」「按月统计登录失败率」「关联登录日志和用户，列出失败次数最多的 5 个部门」。支持连续追问。模型收到当前问题、最近三条后台提问及可用接口和字段说明，返回结构化查询计划。后端根据当前账号的权限校验数据源和字段，使用绑定参数构造只读查询，不执行模型生成的 SQL，不把后台记录交给模型。名称、账号等文本筛选值应使用提问中的原文，部分状态码和日期可由模型转换。请核对回答中的关联键、条件和统计口径。
+- PostgreSQL 在完整可见范围内执行内连接、左连接、主从表关联、多字段及年/月/日分组、计数、去重计数、合计、均值、极值、条件占比、分组后筛选、排序和前 N 项。关联按匹配行统计，统计人数时可明确要求按用户 ID 去重。只对最终结果按每页 10 项分页，不限制参与统计的行数。在线用户来自 Redis，会话快照由后端交给 PostgreSQL 参与计算。
+- [CRUD 控制器模板](i-tools/i-boot4-initializr/templates/crud/ModelController.java)自动为主表和从表声明 [@AssistantTable](i-web/i-boot4-admin-web-starter/src/main/java/com/i/boot/admin/starter/annotation/AssistantTable.java)。旧项目或手写模块可在具有 `@SaCheckPermission` 的固定路径 GET 查询方法上添加 `@AssistantTable(Order.class)`，返回 `PageResult<T>`、`List<T>` 或详情 DTO。只开放返回类型与实体的共同字段。用 `@Tag`、`@Schema` 补充业务含义。
+- SQL 查询不经过原业务 Service 和 MyBatis 拦截器。仅当该权限可读整表时使用默认映射；按登录用户隔离时用 `@AssistantTable(value = Order.class, owner = "ownerId")`。涉及租户、部门、逻辑删除或脱敏的模块，应先映射到落实相同限制的只读视图，再开放给助手。
+- 查询无结果不会自动联网。明确需要搜索时，勾选「仅本次搜索互联网」，本条问题将原文发送给配置的模型服务，不附带历史、字段目录或查询结果。使用外部服务时，请先移除内部系统名、账号、IP 等信息。该功能要求模型服务支持 `/responses` 和 `web_search`，只有搜索完成并返回引用时才展示回答与来源。
+
 ## 定时任务与初始配置
 
 管理端内置单实例调度器，无需单独启动任务服务。进入「定时任务管理」，可设置参数、预览未来三次执行时间、启停、执行一次和查看记录。同一数据库和 schema 只运行一个管理后端，部署时先停旧实例。新任务默认停用，[注册任务与权限说明](docs/定时任务.md)提供可运行示例。

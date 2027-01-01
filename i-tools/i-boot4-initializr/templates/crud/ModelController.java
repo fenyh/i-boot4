@@ -1,6 +1,7 @@
 package {{package}};
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.i.boot.admin.starter.annotation.AssistantTable;
 import com.i.boot.admin.starter.annotation.OperationLog;
 import com.i.boot.web.core.constant.OperationLogEnum;
 import com.i.boot.web.core.dto.BaseValidIdIdDto;
@@ -17,6 +18,7 @@ public class {{model}}Controller {
 
     @GetMapping("/page")
     @SaCheckPermission("biz:{{key}}:page")
+    @AssistantTable({{model}}.class)
     public PageResult<{{model}}> page({{model}}PageDto query) {
         return service.pageByKeyword(query);
     }
@@ -35,6 +37,7 @@ public class {{model}}Controller {
 
 {{/lookup}}{{#detail}}    @GetMapping("/details")
     @SaCheckPermission("biz:{{key}}:page")
+    @AssistantTable({{model}}Line.class)
     public java.util.List<{{model}}Line> details(@RequestParam Long id) {
         return service.details(id);
     }

@@ -9,6 +9,7 @@
         <a-layout-header v-if="!isLogin" class="app-header">
           <div class="header-title">{{ route.meta.title || currentTitle }}</div>
           <a-space>
+            <AdminAssistant v-if="userStore.userInfo" />
             <a-tag color="blue">{{ userName }}</a-tag>
             <a-button type="text" class="logout-button" @click="onLogout"><LogoutOutlined />退出登录</a-button>
           </a-space>
@@ -25,6 +26,7 @@ import { useRoute, useRouter } from 'vue-router'
 import zhCN from 'ant-design-vue/es/locale/zh_CN'
 import { useUserStore } from '@/stores/user'
 import { LogoutOutlined } from '@ant-design/icons-vue'
+import AdminAssistant from '@/components/AdminAssistant.vue'
 import type { MenuRecord } from '@/api/system/menu'
 
 const route = useRoute()
