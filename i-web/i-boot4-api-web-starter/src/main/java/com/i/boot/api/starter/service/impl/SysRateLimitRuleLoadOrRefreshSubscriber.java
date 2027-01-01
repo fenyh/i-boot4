@@ -1,5 +1,6 @@
 package com.i.boot.api.starter.service.impl;
 
+import com.i.boot.api.starter.configuration.ConditionalOnRuleMode;
 import com.i.boot.api.starter.limit.RateLimitInitStarter;
 import com.i.boot.api.starter.service.SysRateLimitRuleRefreshService;
 import com.i.boot.web.core.constant.StatusEnum;
@@ -9,7 +10,6 @@ import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RRateLimiter;
 import org.redisson.api.RedissonClient;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -21,7 +21,7 @@ import java.util.List;
  */
 @Slf4j
 @Service
-@ConditionalOnProperty(name = "i-boot.rate.limit.type", havingValue = "redis", matchIfMissing = true)
+@ConditionalOnRuleMode(property = "i-boot.rate.limit.type", value = "redis")
 public class SysRateLimitRuleLoadOrRefreshSubscriber implements SysRateLimitRuleRefreshService {
 
     @Resource

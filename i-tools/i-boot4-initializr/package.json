@@ -1,7 +1,7 @@
 {
   "name": "@i-boot4/initializr",
   "license": "Apache-2.0",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "i-boot4 一键工程脚手架 CLI（pnpm）",
   "type": "commonjs",
   "bin": {

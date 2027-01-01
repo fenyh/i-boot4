@@ -9,7 +9,7 @@ import * as path from "path";
 // i-boot4 一键工程脚手架 CLI
 // 支持: i-boot4 init --groupId com.acme --artifactId acme-cli --package com.acme.cli --with caffeine|redis --type admin -o /tmp/acme-cli
 
-const I_BOOT4_VERSION = "1.0.3";
+const I_BOOT4_VERSION = "1.0.4";
 const VALID_CACHE_TYPES = ["caffeine", "redis"];
 const VALID_PROJECT_TYPES = ["admin", "api"];
 
@@ -804,7 +804,10 @@ function generateProject(opts: {
     writeFile(path.join(output, "compose.release.yml"), `services:
 ${overrides}
   admin-web-ui:
-    build: ./${web}
+    build:
+      context: ./${web}
+      args:
+        WEB_IMAGE: \${IBOOT_WEB_IMAGE:-nginx:alpine}
     ports: ["\${WEB_PORT:-3000}:80"]
     depends_on: [${service}]
 `);

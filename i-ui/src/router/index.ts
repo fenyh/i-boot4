@@ -46,11 +46,13 @@ const router = createRouter({
     },
     {
       path: '/system/menu',
+      meta: { menu: 'sys:menu:list' },
       name: 'MenuList',
       component: () => import('@/views/system/menu/List.vue')
     },
     {
       path: '/system/menu/form',
+      meta: { menu: 'sys:menu:list' },
       name: 'MenuForm',
       component: () => import('@/views/system/menu/Form.vue')
     },
@@ -98,11 +100,11 @@ const router = createRouter({
     { path: '/system/param/form', name: 'ParamForm', component: () => import('@/views/system/param/Form.vue') },
     { path: '/system/post', name: 'PostList', component: () => import('@/views/system/post/List.vue') },
     { path: '/system/post/form', name: 'PostForm', component: () => import('@/views/system/post/Form.vue') },
-    { path: '/system/online-user', name: 'OnlineUserList', component: () => import('@/views/system/online/List.vue') },
+    { path: '/system/online-user', name: 'OnlineUserList', meta: { menu: 'sys:online:user:page' }, component: () => import('@/views/system/online/List.vue') },
     { path: '/system/login-log', name: 'LoginLogList', component: () => import('@/views/system/log/LoginLog.vue') },
     { path: '/system/job-record', name: 'JobRecordList', component: () => import('@/views/system/job/List.vue') },
-    { path: '/system/sentinel', name: 'SentinelList', component: () => import('@/views/system/RuleList.vue') },
-    { path: '/system/rate-limit', name: 'RateLimitList', component: () => import('@/views/system/RuleList.vue') },
+    { path: '/system/sentinel', name: 'SentinelList', meta: { menu: 'sys:sentinel:page' }, component: () => import('@/views/system/SentinelList.vue') },
+    { path: '/system/rate-limit', name: 'RateLimitList', meta: { menu: 'sys:rate:limit:page' }, component: () => import('@/views/system/RateLimitList.vue') },
     { path: '/system/area', name: 'AreaList', component: () => import('@/views/system/area/List.vue') },
     {
       path: '/system/file',
@@ -122,13 +124,17 @@ router.beforeEach(async (to, _from, next) => {
   } else {
     if (to.path !== '/login' && userInfo) {
       const userStore = useUserStore()
-      if (!userStore.menus.length || !userStore.perms.length) {
+      if (to.meta.menu || !userStore.menus.length || !userStore.perms.length) {
         try {
           await userStore.loadMenus()
         } catch {
           next('/login')
           return
         }
+      }
+      if (to.meta.menu && !userStore.menus.some(menu => menu.permissionMark === to.meta.menu)) {
+        next('/dashboard')
+        return
       }
     }
     next()

@@ -96,7 +96,7 @@ public class SysRoleMangerController {
     }
 
     @Operation(summary = "查询角色id查询菜单")
-    //@SaCheckPermission("sys:role:menu:list")
+    @SaCheckPermission("sys:role:menu:add")
     @GetMapping("/menu/get")
     public RoleMenuListOutDto getRoleMenuList(@Valid @ParameterObject BaseValidIdIdDto dto) {
         return sysRoleService.getRoleMenuList(dto);

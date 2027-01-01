@@ -30,7 +30,8 @@
       </a-table>
     </a-card>
     <a-modal v-model:open="menuAuthOpen" title="菜单授权" ok-text="保存" cancel-text="取消" @ok="saveMenuAuth">
-      <a-tree v-model:checked-keys="checkedMenuIds" checkable default-expand-all :tree-data="menuTree" :field-names="{ title: 'title', key: 'key', children: 'children' }" />
+      <p>请同时勾选上级目录、页面和需要授权的操作。各项独立授权。</p>
+      <a-tree v-model:checked-keys="checkedMenuIds" checkable check-strictly default-expand-all :tree-data="menuTree" :field-names="{ title: 'title', key: 'key', children: 'children' }" />
     </a-modal>
     <a-modal v-model:open="userAuthOpen" title="分配用户" ok-text="保存" cancel-text="取消" @ok="saveUserAuth">
       <a-select v-model:value="checkedUserIds" mode="multiple" show-search option-filter-prop="label" style="width: 100%" placeholder="请选择用户" :options="userOptions" />
@@ -44,7 +45,6 @@ import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { listRole, delRole, getRoleMenu, addRoleMenu, addRoleUser, listRoleUser } from '@/api/system/role'
 import { listUser } from '@/api/system/user'
-import { listMenu } from '@/api/system/menu'
 import DictText from '@/components/DictText.vue'
 
 const router = useRouter()
@@ -54,7 +54,7 @@ const query = reactive<any>({ roleName: '', pageIndex: 1, pageSize: 10 })
 const pagination = reactive<any>({ current: 1, pageSize: 10, total: 0, showTotal: (t: number) => `共 ${t} 条` })
 const menuAuthOpen = ref(false)
 const menuAuthRoleId = ref<number | string>()
-const checkedMenuIds = ref<Array<string | number>>([])
+const checkedMenuIds = ref<{ checked: string[], halfChecked: string[] }>({ checked: [], halfChecked: [] })
 const menuTree = ref<any[]>([])
 const userAuthOpen = ref(false)
 const userAuthRoleId = ref<number | string>()
@@ -118,14 +118,15 @@ function toMenuTree(list: any[]) {
 }
 async function openMenuAuth(record: any) {
   menuAuthRoleId.value = record.id
-  const [allRes, selectedRes]: any[] = await Promise.all([listMenu({}), getRoleMenu({ id: record.id })])
-  const all = allRes?.data || allRes || []; const selected = selectedRes?.data || selectedRes || {}
-  menuTree.value = toMenuTree(Array.isArray(all) ? all : all.records || all.list || [])
-  checkedMenuIds.value = (selected.menuIds || []).map((id: any) => String(id)); menuAuthOpen.value = true
+  const response: any = await getRoleMenu({ id: record.id })
+  const selected = response.data || response
+  menuTree.value = toMenuTree(selected.menuList)
+  checkedMenuIds.value = { checked: selected.menuIds.map(String), halfChecked: [] }
+  menuAuthOpen.value = true
 }
 async function saveMenuAuth() {
   if (!menuAuthRoleId.value) return
-  await addRoleMenu({ roleId: menuAuthRoleId.value, menuIds: checkedMenuIds.value.map(id => Number(id)) })
+  await addRoleMenu({ roleId: menuAuthRoleId.value, menuIds: checkedMenuIds.value.checked })
   message.success('菜单授权已保存'); menuAuthOpen.value = false
 }
 
@@ -146,7 +147,7 @@ async function openUserAuth(record: any) {
 
 async function saveUserAuth() {
   if (!userAuthRoleId.value) return
-  await addRoleUser({ id: userAuthRoleId.value, userIds: checkedUserIds.value.map(id => Number(id)) })
+  await addRoleUser({ id: userAuthRoleId.value, userIds: checkedUserIds.value })
   message.success('用户分配已保存')
   userAuthOpen.value = false
 }

@@ -1,7 +1,6 @@
 package com.i.boot.admin.starter.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.date.DateUnit;
 import cn.hutool.core.date.DateUtil;
@@ -41,7 +40,6 @@ import java.util.Objects;
  * date : 2024/11/21 10:16
  * description :
  */
-@SaCheckRole(value = {"admin"})
 @Tag(name = "在线用户")
 @RestController
 @RequestMapping("/sys/admin/online")

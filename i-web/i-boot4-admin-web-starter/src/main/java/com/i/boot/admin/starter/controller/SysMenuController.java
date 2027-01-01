@@ -6,6 +6,7 @@ import cn.dev33.satoken.annotation.SaIgnore;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.convert.Convert;
 import com.i.boot.admin.starter.annotation.OperationLog;
+import com.i.boot.admin.starter.configuration.AdminMenuPolicy;
 import com.i.boot.admin.starter.constant.RoleTypeConstant;
 import com.i.boot.admin.starter.domain.SysMenu;
 import com.i.boot.admin.starter.dto.SysMenuInDto;
@@ -41,6 +42,9 @@ public class SysMenuController {
 
     @Resource
     private SysMenuService sysMenuService;
+
+    @Resource
+    private AdminMenuPolicy menuPolicy;
 
     @Operation(summary = "新增菜单")
     @PostMapping("/add")
@@ -80,23 +84,21 @@ public class SysMenuController {
 
     @Operation(summary = "查询全部菜单列表")
     @GetMapping("/list")
-    //@SaCheckPermission("sys:menu:list")
-    @SaIgnore
+    @SaCheckPermission("sys:menu:list")
     public List<SysMenuOutDto> listMenu(@ParameterObject @Valid SysMenuPageDto dto) {
         return sysMenuService.listMenu(dto);
     }
 
     @Operation(summary = "查询登录用户菜单")
     @GetMapping("/list/user")
-    //@SaCheckPermission("sys:menu:list:user")
     @SaIgnore
     public List<SysMenuOutDto> listUserMenu() {
         Long userId = Convert.toLong(StpUtil.getLoginId());
         if (Objects.equals(RoleTypeConstant.ADMIN.getUserId(), userId)) {
             SysMenuPageDto sysMenuPageDto = new SysMenuPageDto();
             sysMenuPageDto.setDicStatus("1");
-            return sysMenuService.listMenu(sysMenuPageDto);
+            return menuPolicy.available(sysMenuService.listMenu(sysMenuPageDto), true);
         }
-        return sysMenuService.queryMenuListForUserId(userId);
+        return menuPolicy.available(sysMenuService.queryMenuListForUserId(userId), StpUtil.hasRole("admin"));
     }
 }

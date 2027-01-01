@@ -1,7 +1,6 @@
 package com.i.boot.admin.starter.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaIgnore;
 import com.i.boot.admin.starter.annotation.OperationLog;
 import com.i.boot.web.core.annotation.ValidatedAddGroup;
@@ -32,7 +31,6 @@ import java.util.List;
 @Tag(name = "字典管理")
 @RestController
 @RequestMapping("/sys/admin/dic")
-@SaCheckRole(value = {"admin"})
 public class SysDicTypeDataController {
 
     @Resource
@@ -69,8 +67,7 @@ public class SysDicTypeDataController {
 
     @Operation(summary = "查询字典类型")
     @GetMapping("/type/get")
-    //@SaCheckPermission("sys:dic:type:get")
-    @SaIgnore
+    @SaCheckPermission("sys:dic:type:get")
     public SysDicTypeOutDto getDicType(@ParameterObject @Valid BaseValidIdIdDto dto) {
         return BeanUtils.toBean(sysDicTypeService.getById(dto.getId()), SysDicTypeOutDto.class);
     }

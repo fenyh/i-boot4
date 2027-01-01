@@ -2,6 +2,7 @@ package com.i.boot.admin.starter.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import com.i.boot.admin.starter.configuration.AdminMenuPolicy;
 import com.i.boot.admin.starter.constant.RoleTypeConstant;
 import com.i.boot.admin.starter.domain.SysRole;
 import com.i.boot.admin.starter.domain.SysRoleMenu;
@@ -46,6 +47,9 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole>
 
     @Resource
     private SysMenuService sysMenuService;
+
+    @Resource
+    private AdminMenuPolicy menuPolicy;
 
     @Resource
     private SysUserRoleService sysUserRoleService;
@@ -193,24 +197,31 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole>
     @Override
     public RoleMenuListOutDto getRoleMenuList(BaseValidIdIdDto dto) {
         RoleMenuListOutDto listOutDto = new RoleMenuListOutDto();
+        List<SysMenuOutDto> menus = assignableMenus(dto.getId());
+        listOutDto.setMenuList(menus);
         List<Long> collected = QueryChain.of(SysRoleMenu.class)
                 .select(SysRoleMenuTableDef.SYS_ROLE_MENU.MENU_ID)
                 .from(SysRoleMenu.class)
                 .eq(SysRoleMenu::getRoleId, dto.getId())
                 .list()
                 .stream().map(SysRoleMenu::getMenuId).collect(Collectors.toList());
-        listOutDto.setMenuIds(collected);
-        listOutDto.setMenuList(BeanUtils.toList(sysMenuService.list(), SysMenuOutDto.class));
+        listOutDto.setMenuIds(menus.stream().map(SysMenuOutDto::getId).filter(collected::contains).toList());
         return listOutDto;
     }
 
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Boolean addRoleMenuList(AddRoleMenuListInDto dto) {
-        //先清空
+        List<Long> allowed = assignableMenus(dto.getRoleId()).stream().map(SysMenuOutDto::getId).toList();
+        if (dto.getMenuIds() != null && !allowed.containsAll(dto.getMenuIds())) {
+            throw new SystemBaseException("包含当前角色不可授权的菜单，请刷新后重试");
+        }
+        // 临时关闭的功能不参与本次授权，保留原有关联。
+        if (allowed.isEmpty()) return true;
         UpdateChain.of(SysRoleMenu.class)
                 .from(SysRoleMenu.class)
                 .eq(SysRoleMenu::getRoleId, dto.getRoleId())
+                .in(SysRoleMenu::getMenuId, allowed)
                 .remove();
         if (CollUtil.isNotEmpty(dto.getMenuIds())) {
             List<SysRoleMenu> sysRoleMenus = new ArrayList<>();
@@ -223,6 +234,13 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole>
             return sysRoleMenuService.saveBatch(sysRoleMenus);
         }
         return true;
+    }
+
+    private List<SysMenuOutDto> assignableMenus(Long roleId) {
+        SysRole role = getById(roleId);
+        CheckUtil.isNullThrow(role).throwMessage("角色不存在");
+        return menuPolicy.available(BeanUtils.toList(sysMenuService.list(), SysMenuOutDto.class),
+                RoleTypeConstant.ADMIN.getCode().equals(role.getMark()));
     }
 }
 

@@ -19,6 +19,11 @@ class JobFlowTest extends ProductFlowTest {
         String name = "databaseHealthJob";
         String menus = get("/sys/admin/menu/list/user").toString();
         assertTrue(menus.contains("sys:job:configure"));
+        assertFalse(menus.contains("sys:rate:limit:page"));
+        assertFalse(menus.contains("sys:sentinel:page"));
+        boolean redis = "redis".equals(System.getenv("IBOOT_CACHE"));
+        assertEquals(redis, menus.contains("sys:online:user:page"));
+        if (redis) assertTrue(post("/sys/admin/online/page", Map.of()).path("size").asInt() > 0);
         assertFalse(menus.contains("sys:job:xxl"));
         var job = get(path + "page?jobName=" + name).path("list").get(0);
         assertEquals("0", job.path("dicStatus").asString());

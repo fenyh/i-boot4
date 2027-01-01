@@ -56,7 +56,10 @@ test("redis 工程按预期引入 Redisson、Sa-Token 和 Lock4j", () => {
   assert.match(pom, /redisson-spring-boot-starter/);
   assert.match(pom, /sa-token-redisson-spring-boot-starter/);
   assert.match(pom, /lock4j-redisson-spring-boot-starter/);
-  assert.match(read(path.join(output, "src/main/resources/application.yml")), /type: redis/);
+  const yml = read(path.join(output, "src/main/resources/application.yml"));
+  assert.match(yml, /cache:\s+type: redis/);
+  assert.match(yml, /limit:\s+type: redis/);
+  assert.match(yml, /hot:\s+type: redis/);
 });
 
 test("多模块工程让应用模块依赖 core 并生成管理前端", () => {
@@ -439,6 +442,8 @@ test("商品示例拒绝重复生成，保留已有业务修改", () => {
   const before = read(file);
   const dir = path.join(output, "src/main/resources/db/migration");
   const migrations = fs.readdirSync(dir);
+  assert.ok(migrations.some(file => /^V(\d+)__biz_product_menu\.sql$/.test(file)
+    && Number(file.split("__")[0].slice(1)) > 20270101));
   const { generateCrud } = require("../dist/crud.js");
   assert.throws(() => generateCrud(output, "biz_product", "商品管理", "public", false, true), /未覆盖/);
   assert.deepEqual(fs.readdirSync(dir), migrations);

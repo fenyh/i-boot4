@@ -40,7 +40,7 @@ export const useUserStore = defineStore('user', {
       const res: any = await listUserMenu()
       const list = res?.data || res || []
       this.menus = Array.isArray(list) ? list : []
-      if (!this.perms.length) this.perms = this.menus.map(item => item.permissionMark).filter(Boolean)
+      this.perms = this.menus.flatMap(item => item.permissionMark ? [item.permissionMark] : [])
       localStorage.setItem('perms', JSON.stringify(this.perms))
       localStorage.setItem('menus', JSON.stringify(this.menus))
       return this.menus

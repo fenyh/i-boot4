@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,6 +13,8 @@ try {
     '--package', 'com.acme.acceptance', '--with', process.env.IBOOT_CACHE || 'caffeine', '-o', root)
   copyFileSync(new URL('./JobFlowTest.java', import.meta.url),
     join(root, 'src/test/java/com/acme/acceptance/business/product/JobFlowTest.java'))
+  copyFileSync(new URL('./RuleFlowTest.java', import.meta.url),
+    join(root, 'src/test/java/com/acme/acceptance/business/product/RuleFlowTest.java'))
   run('node', 'dev.mjs', 'verify')
   const sql = `CREATE TABLE biz_group (id bigint PRIMARY KEY, group_name text NOT NULL);
     CREATE TABLE biz_customer (id bigint PRIMARY KEY, parent_id bigint REFERENCES biz_customer(id),
@@ -29,6 +31,7 @@ try {
   copyFileSync(new URL('./RelationFlowTest.java', import.meta.url),
     join(root, 'src/test/java/com/acme/acceptance/business/product/RelationFlowTest.java'))
   run('node', 'dev.mjs', 'verify')
+  checkRateLimit()
   run('node', 'deliver.mjs')
   await checkImages()
   passed = true
@@ -40,6 +43,24 @@ try {
   } else {
     console.error('验收失败，保留隔离现场：' + root)
   }
+}
+
+function checkRateLimit() {
+  const cache = process.env.IBOOT_CACHE || 'caffeine'
+  const api = join(root, 'probe')
+  run('node', cli, 'init', '--type', 'api', '--artifactId', 'probe', '--groupId', 'com.acme',
+    '--package', 'com.acme.probe', '--with', cache, '-o', api)
+  const tests = join(api, 'src/test/java/com/acme/probe')
+  mkdirSync(tests, { recursive: true })
+  copyFileSync(new URL('./RateLimitFlowTest.java', import.meta.url), join(tests, 'RateLimitFlowTest.java'))
+  const secrets = readFileSync(join(root, '.env.dev.local'), 'utf8').trim().split('\n').map(line => line.split('='))
+  const port = (service, number) => execFileSync('docker', ['compose', '--env-file', '.env.dev.local',
+    '-f', 'compose.dev.yml', 'port', service, number], { cwd: root, encoding: 'utf8' }).trim().split(':').pop()
+  const env = { ...process.env, ...Object.fromEntries(secrets), SPRING_BOOT_ADMIN_CLIENT_ENABLED: 'false',
+    SPRING_PROFILES_ACTIVE: 'dev', POSTGRES_HOST: '127.0.0.1', POSTGRES_PORT: port('db', '5432'),
+    POSTGRES_USERNAME: 'postgres', POSTGRES_DATABASE: 'postgres', POSTGRES_SCHEMA: 'public' }
+  if (cache === 'redis') Object.assign(env, { REDIS_HOST: '127.0.0.1', REDIS_PORT: port('redis', '6379') })
+  execFileSync('mvn', ['test'], { cwd: api, env, stdio: 'inherit' })
 }
 
 async function checkImages() {

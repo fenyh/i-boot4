@@ -1,6 +1,7 @@
 package com.i.boot.api.starter.limit;
 
 import cn.hutool.core.util.StrUtil;
+import com.i.boot.api.starter.configuration.ConditionalOnRuleMode;
 import com.i.boot.api.starter.service.SysRateLimitRuleRefreshService;
 import com.i.boot.utils.exception.BusinessBaseException;
 import com.i.boot.web.core.constant.ResultEnum;
@@ -11,7 +12,6 @@ import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
 import org.aspectj.lang.annotation.Pointcut;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -22,15 +22,11 @@ import java.util.Objects;
 /**
  * @author : hui
  * @date : Created in 2024/7/8 下午9:51
- * @description : 单交易全局流控（使用Hutool实现）
+ * @description : 单实例流控（Resilience4j）
  */
 @Aspect
 @Component
-@ConditionalOnProperty(
-        name = "i-boot.rate.limit.type",
-        havingValue = "sentinel",
-        matchIfMissing = true
-)
+@ConditionalOnRuleMode(property = "i-boot.rate.limit.type", value = "sentinel")
 @Slf4j
 public class LocalRateLimitAspect {
 

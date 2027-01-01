@@ -1,7 +1,6 @@
 package com.i.boot.admin.starter.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import cn.dev33.satoken.annotation.SaCheckRole;
 import com.i.boot.admin.starter.annotation.OperationLog;
 import com.i.boot.utils.valided.CheckUtil;
 import com.i.boot.web.core.annotation.ValidatedAddGroup;
@@ -29,7 +28,6 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "参数配置")
 @RestController
 @RequestMapping("/sys/admin/param")
-@SaCheckRole(value = {"admin"})
 public class SysParamController {
 
     @Resource

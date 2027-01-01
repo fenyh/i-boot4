@@ -223,7 +223,7 @@ export function generateCrud(root: string, table: string, title: string, schema 
   render('List.vue', path.join(ui, 'views/business', key, 'List.vue'))
   render('api.ts', path.join(ui, 'api/business', name + '.ts'))
   const versions = fs.readdirSync(migrations).map(f => Number(/^V(\d+)__/.exec(f)?.[1] || 0))
-  const version = Math.max(20261231, ...versions) + 1
+  const version = Math.max(20270101, ...versions) + 1
   const sql = path.join(migrations, `V${version}__${table}_menu.sql`)
   render('menu.sql', sql)
   if (example) output.set(sql, fs.readFileSync(path.join(templates, 'product.sql'), 'utf8') + output.get(sql))

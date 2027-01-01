@@ -71,6 +71,13 @@ i-boot:
     hot:
       type: sentinel
 #end
+#if($cacheType == "redis")
+  rate:
+    limit:
+      type: redis
+    hot:
+      type: redis
+#end
 forest:
   max-connections: 1000
   connect-timeout: 3000

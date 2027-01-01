@@ -4,7 +4,7 @@
 
 用 Spring Boot 4 和 Vue 构建 PostgreSQL 后台管理系统。脚手架生成可独立运行的 Maven 工程和管理前端，内置登录、菜单、角色权限、数据字典和[定时任务](docs/定时任务.md)。接入业务表后，可以一次生成后端接口、管理页面和权限迁移。
 
-**1.0.3 · Java 25 · Spring Boot 4.1.1 · MyBatis-Flex · PostgreSQL · Vue 3 · TypeScript · Ant Design Vue**
+**1.0.4 · Java 25 · Spring Boot 4.1.1 · MyBatis-Flex · PostgreSQL · Vue 3 · TypeScript · Ant Design Vue**
 
 后续功能开发和缺陷修复统一在 i-boot4 的 `main` 分支进行。
 
@@ -96,11 +96,13 @@ node i-tools/i-boot4-initializr/dist/index.js init \
 
 </details>
 
+在线用户仅在 Redis 模式可用。流控和热点管理默认关闭。使用 API 时请先启动 Admin 完成数据库迁移，再启动共享该库和 schema 的 API。配置开关、生效方式和 1.0.3 升级步骤见[流控与在线用户](docs/流控与在线用户.md)。
+
 ## 从表生成页面
 
 以新增「客户管理」为例。生成器读取数据库中已经存在的表，因此先让 Flyway 执行建表迁移，再运行生成命令。
 
-**第一步：建表。** 在上面的示例项目中新建 `mall/src/main/resources/db/migration/V20270101__create_customer.sql`。如果项目已有其他迁移，改用比当前最大版本更高的唯一版本号。
+**第一步：建表。** 在上面的示例项目中新建 `mall/src/main/resources/db/migration/V20270103__create_customer.sql`。如果项目已有其他迁移，改用比当前最大版本更高的唯一版本号。
 
 ```sql
 CREATE TABLE biz_customer (
@@ -205,7 +207,7 @@ pnpm --dir i-tools/i-boot4-initializr release:local
 
 `upgrade` 检查管理工程根目录及一级模块 POM 的显式 i-boot4 版本和前端公共组件、定时任务页面及请求处理。即使版本号相同也比较文件内容。`--export` 仅向新目录写入候选文件，需手动比对合并。不会改动已有业务代码、迁移或配置。
 
-`release:local` 运行 CLI 测试和 Maven install，将框架 JAR、POM、CLI 压缩包及 SHA-256 清单存入 CLI 的 `target/release-1.0.3/`。重复打包请追加新目录名，例如 `release:local target/build-b`。依赖已缓存时可设置 `IBOOT_OFFLINE=true` 让 Maven 离线运行。交付目录不含第三方依赖，不会推送到远程仓库。
+`release:local` 运行 CLI 测试和 Maven install，将框架 JAR、POM、CLI 压缩包及 SHA-256 清单存入 CLI 的 `target/release-1.0.4/`。重复打包请追加新目录名，例如 `release:local target/build-b`。依赖已缓存时可设置 `IBOOT_OFFLINE=true` 让 Maven 离线运行。交付目录不含第三方依赖，不会推送到远程仓库。
 
 ## 运行仓库示例
 
@@ -259,6 +261,18 @@ pnpm --dir i-ui build
 pnpm --dir i-tools/i-boot4-initializr test
 ```
 
+规则管理和 API 限流的集成测试在临时生成的项目中运行，仓库根目录的 `mvn test` 不会执行它们。准备好 Docker Compose 后，在仓库根目录执行：
+
+```bash
+mvn -pl i-web/i-boot4-admin-web-starter,i-web/i-boot4-api-web-starter -am clean install
+pnpm --dir i-tools/i-boot4-initializr verify:delivery
+```
+
+验收脚本会启动隔离的 PostgreSQL，默认使用 Caffeine；要验证 Redis，运行 `IBOOT_CACHE=redis pnpm --dir i-tools/i-boot4-initializr verify:delivery`。可用 `IBOOT_PG_IMAGE`、`IBOOT_REDIS_IMAGE` 和 `IBOOT_WEB_IMAGE` 指定本地镜像。
+
+- `RuleFlowTest` 在生成的 Admin 项目中验证规则管理和角色授权。`dev.mjs verify` 自动设置所需的 `IBOOT_VERIFY_LOCAL=true`。
+- `RateLimitFlowTest` 在共享该数据库的 API 项目中验证 HTTP 限流、恢复和刷新路由移除。验收脚本直接运行 Maven 测试，无需该环境变量。
+
 ## 构建与部署
 
 前面生成的 `mall` 支持两种部署方式。两者都需要独立的 PostgreSQL 库和 schema，通过环境变量加载[生产配置](i-tools/i-boot4-initializr/templates/dev/application-prod.yml)。
@@ -276,6 +290,8 @@ pnpm --dir i-tools/i-boot4-initializr test
 | 管理台端口（仅 Docker） | `WEB_PORT`，默认 3000 |
 
 ### Docker 部署
+
+已有 OpenResty 镜像时，可先执行 `export IBOOT_WEB_IMAGE=openresty/openresty:alpine` 复用它，默认基础镜像为 `nginx:alpine`。
 
 选择一条命令执行。两者都会运行 Maven 验证、前端测试和构建，并生成后端与 Nginx 镜像。
 

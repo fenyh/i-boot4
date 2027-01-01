@@ -1,3 +1,133 @@
-<template><div class="page"><a-card :title="isRate?'流控配置':'热点及熔断配置'"><a-form layout="inline" :model="query" class="toolbar"><a-form-item label="接口 URI"><a-input v-model:value="query.apiUri" allow-clear /></a-form-item><a-button type="primary" @click="fetchData">查询</a-button><a-button @click="reset">重置</a-button><a-button v-permission="refreshPermission" @click="refresh">刷新配置</a-button><a-button type="primary" class="push" v-permission="addPermission" @click="open()">新增</a-button></a-form><a-table :columns="columns" :data-source="data" :loading="loading" row-key="id" :pagination="pagination" @change="change"><template #bodyCell="{column,record}"><template v-if="column.key==='action'"><a-space><a-button type="link" v-permission="updatePermission" @click="open(record)">编辑</a-button><a-popconfirm title="确认删除?" @confirm="remove(record)"><a-button type="link" danger v-permission="deletePermission">删除</a-button></a-popconfirm></a-space></template></template></a-table></a-card><a-modal v-model:open="modalOpen" :title="editing?'编辑规则':'新增规则'" @ok="submit"><a-form layout="vertical" :model="form"><a-form-item label="接口 URI" required><a-input v-model:value="form.apiUri" /></a-form-item><a-row :gutter="12"><a-col :span="8"><a-form-item label="阈值"><a-input-number v-model:value="form.count" style="width:100%" /></a-form-item></a-col><a-col :span="8"><a-form-item label="时间窗口(秒)"><a-input-number v-model:value="form.durationInSec" style="width:100%" /></a-form-item></a-col><a-col :span="8"><a-form-item label="状态"><a-select v-model:value="form.dicStatus" :options="[{label:'启用',value:'1'},{label:'停用',value:'0'}]" /></a-form-item></a-col></a-row><a-form-item v-if="!isRate" label="提示语"><a-input v-model:value="form.message" /></a-form-item></a-form></a-modal></div></template>
-<script setup lang="ts">import {ref,reactive,computed,onMounted} from 'vue';import {useRoute} from 'vue-router';import {message} from 'ant-design-vue';import {pageSentinel,addSentinel,updateSentinel,delSentinel,refreshSentinel,pageRateLimit,addRateLimit,updateRateLimit,delRateLimit,refreshRateLimit} from '@/api/system/rules';const route=useRoute(),isRate=computed(()=>route.path.includes('rate-limit')),addPermission=computed(()=>isRate.value?'sys:rate:limit:add':'sys:sentinel:add'),updatePermission=computed(()=>isRate.value?'sys:rate:limit:update':'sys:sentinel:update'),deletePermission=computed(()=>isRate.value?'sys:rate:limit:del':'sys:sentinel:del'),refreshPermission=computed(()=>isRate.value?'sys:rate:limit:refresh':'sys:sentinel:refresh'),loading=ref(false),data=ref<any[]>([]),query=reactive<any>({apiUri:'',dicStatus:undefined,dicLimit:undefined,pageIndex:1,pageSize:10}),pagination=reactive<any>({current:1,pageSize:10,total:0,showTotal:(t:number)=>`共 ${t} 条`}),modalOpen=ref(false),editing=ref(false),form=reactive<any>({apiUri:'',count:10,durationInSec:1,dicStatus:'1',grade:1,dicType:'HOT',useLoginToken:0,message:''}),columns=computed(()=>isRate.value?[{title:'接口 URI',dataIndex:'apiUri',key:'apiUri'},{title:'阈值',dataIndex:'count',key:'count'},{title:'状态',dataIndex:'dicStatus',key:'dicStatus'},{title:'更新时间',dataIndex:'updateTime',key:'updateTime'},{title:'操作',key:'action'}]:[{title:'接口 URI',dataIndex:'apiUri',key:'apiUri'},{title:'类型',dataIndex:'dicType',key:'dicType'},{title:'阈值',dataIndex:'count',key:'count'},{title:'窗口(秒)',dataIndex:'durationInSec',key:'durationInSec'},{title:'状态',dataIndex:'dicStatus',key:'dicStatus'},{title:'操作',key:'action'}]);async function fetchData(){loading.value=true;try{const r:any=await (isRate.value?pageRateLimit(query):pageSentinel(query));const p=r?.data||r;data.value=p.list||p.records||[];pagination.total=p.size||p.total||0}finally{loading.value=false}}function change(p:any){query.pageIndex=p.current;query.pageSize=p.pageSize;fetchData()}function reset(){query.apiUri='';query.pageIndex=1;fetchData()}function open(record?:any){editing.value=!!record;Object.assign(form,record||{apiUri:'',count:10,durationInSec:1,dicStatus:'1',grade:1,dicType:'HOT',useLoginToken:0,message:''});modalOpen.value=true}async function submit(){const fn= isRate.value?(editing.value?updateRateLimit:addRateLimit):(editing.value?updateSentinel:addSentinel);await fn(form);modalOpen.value=false;message.success('保存成功');fetchData()}async function remove(r:any){await (isRate.value?delRateLimit:delSentinel)({id:r.id});message.success('删除成功');fetchData()}async function refresh(){await (isRate.value?refreshRateLimit():refreshSentinel());message.success('配置已刷新')}onMounted(fetchData)
-</script><style scoped>.page{padding:0}.toolbar{margin-bottom:16px}.push{margin-left:auto}.toolbar :deep(.ant-btn){margin-left:8px}</style>
+<template>
+  <a-card :title="title">
+    <a-alert type="info" show-icon :message="notice" />
+    <a-form layout="inline" class="toolbar" @finish="search">
+      <a-form-item label="资源地址">
+        <a-input v-model:value="query.apiUri" allow-clear />
+      </a-form-item>
+      <a-button type="primary" html-type="submit">查询</a-button>
+      <a-button @click="reset">重置</a-button>
+      <a-button v-permission="permission + ':add'" type="primary" class="push" @click="open()">新增</a-button>
+    </a-form>
+    <a-table :columns="columns" :data-source="rows" :loading="loading" row-key="id"
+      :pagination="pagination" @change="change">
+      <template #bodyCell="{ column, record }">
+        <template v-if="column.key === 'status'">{{ record.dicStatus === '1' ? '启用' : '停用' }}</template>
+        <a-space v-if="column.key === 'action'">
+          <a-button v-permission="permission + ':update'" type="link" @click="open(record)">编辑</a-button>
+          <a-popconfirm title="确认删除此规则？" @confirm="remove(record.id)">
+            <a-button v-permission="permission + ':del'" type="link" danger>删除</a-button>
+          </a-popconfirm>
+        </a-space>
+      </template>
+    </a-table>
+    <a-modal v-model:open="visible" :title="form.id ? '编辑规则' : '新增规则'" destroy-on-close
+      ok-text="保存" cancel-text="取消" @ok="submit">
+      <a-form ref="editor" layout="vertical" :model="form">
+        <slot :form="form" />
+        <a-form-item label="状态">
+          <a-radio-group v-model:value="form.dicStatus" :options="statuses" />
+        </a-form-item>
+        <a-form-item label="提示语">
+          <a-input v-model:value="form.message" :maxlength="255" />
+        </a-form-item>
+      </a-form>
+    </a-modal>
+  </a-card>
+</template>
+
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { message, type FormInstance, type TableColumnsType } from 'ant-design-vue'
+
+type Rule = { id?: string, apiUri: string, dicStatus: string, message: string, [key: string]: any }
+type Request = (data: any) => Promise<any>
+const props = defineProps<{
+  title: string
+  notice: string
+  permission: string
+  defaults: Rule
+  fields: TableColumnsType
+  page: Request
+  add: Request
+  update: Request
+  del: Request
+}>()
+
+const statuses = [{ label: '启用', value: '1' }, { label: '停用', value: '0' }]
+const columns = [...props.fields, { title: '状态', key: 'status' }, { title: '操作', key: 'action' }]
+const query = reactive({ apiUri: '' })
+const pagination = reactive({ current: 1, pageSize: 10, total: 0 })
+const rows = ref<Rule[]>([])
+const loading = ref(false)
+const visible = ref(false)
+const editor = ref<FormInstance>()
+const form = ref<Rule>({ ...props.defaults })
+
+async function fetchData() {
+  loading.value = true
+  try {
+    const { data } = await props.page({
+      apiUri: query.apiUri.trim() || undefined, pageIndex: pagination.current, pageSize: pagination.pageSize
+    })
+    rows.value = data.list
+    pagination.total = data.size
+  } finally {
+    loading.value = false
+  }
+}
+
+function change(page: { current: number, pageSize: number }) {
+  pagination.current = page.current
+  pagination.pageSize = page.pageSize
+  fetchData()
+}
+
+function search() {
+  pagination.current = 1
+  fetchData()
+}
+
+function reset() {
+  query.apiUri = ''
+  search()
+}
+
+function open(record?: Rule) {
+  form.value = { ...props.defaults }
+  if (record) {
+    form.value.id = record.id
+    for (const key of Object.keys(props.defaults)) form.value[key] = record[key] ?? props.defaults[key]
+  }
+  visible.value = true
+}
+
+async function submit() {
+  try {
+    await editor.value!.validate()
+  } catch {
+    return
+  }
+  const save = form.value.id ? props.update : props.add
+  const { data } = await save(form.value)
+  if (!data) return message.error('规则未保存')
+  visible.value = false
+  message.success('已保存，重启各 API 实例后生效')
+  await fetchData()
+}
+
+async function remove(id: string) {
+  const { data } = await props.del({ id })
+  if (!data) return message.error('规则未删除')
+  message.success('已删除，重启各 API 实例后生效')
+  if (rows.value.length === 1 && pagination.current > 1) pagination.current--
+  await fetchData()
+}
+
+onMounted(fetchData)
+</script>
+
+<style scoped>
+.toolbar { margin: 16px 0; gap: 8px; }
+.push { margin-left: auto; }
+</style>

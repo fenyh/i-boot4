@@ -1,5 +1,6 @@
 package com.i.boot.api.starter.service.impl;
 
+import com.i.boot.api.starter.configuration.ConditionalOnRuleMode;
 import com.i.boot.api.starter.service.SysRateLimitRuleRefreshService;
 import com.i.boot.web.core.constant.StatusEnum;
 import com.i.boot.system.base.domain.SysRateLimitRule;
@@ -7,7 +8,6 @@ import com.mybatisflex.core.query.QueryChain;
 import io.github.resilience4j.ratelimiter.RateLimiter;
 import io.github.resilience4j.ratelimiter.RateLimiterConfig;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -21,7 +21,7 @@ import java.util.Map;
  */
 @Slf4j
 @Component
-@ConditionalOnProperty(name = "i-boot.rate.limit.type", havingValue = "sentinel", matchIfMissing = false)
+@ConditionalOnRuleMode(property = "i-boot.rate.limit.type", value = "sentinel")
 public class LocalRateLimitRuleLoader implements SysRateLimitRuleRefreshService {
 
 

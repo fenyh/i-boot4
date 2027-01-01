@@ -2,6 +2,7 @@ package com.i.boot.api.starter.limit;
 
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
+import com.i.boot.api.starter.configuration.ConditionalOnRuleMode;
 import com.i.boot.utils.exception.BusinessBaseException;
 import com.i.boot.web.core.constant.RateLimitEnum;
 import com.i.boot.web.core.constant.ResultEnum;
@@ -13,7 +14,6 @@ import org.aspectj.lang.annotation.Pointcut;
 import org.redisson.api.RRateLimiter;
 import org.redisson.api.RateType;
 import org.redisson.api.RedissonClient;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -28,7 +28,7 @@ import java.util.Objects;
  */
 @Aspect
 @Component
-@ConditionalOnProperty(name = "i-boot.rate.limit.type", havingValue = "redis", matchIfMissing = false)
+@ConditionalOnRuleMode(property = "i-boot.rate.limit.type", value = "redis")
 public class RedissonRateLimitAspect {
 
     @Resource
