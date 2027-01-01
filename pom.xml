@@ -63,8 +63,6 @@
         <spring.boot.admin.version>4.1.2</spring.boot.admin.version>
         <tools.jackson.version>3.2.2</tools.jackson.version>
         <jackson.annotations.version>2.22</jackson.annotations.version>
-        <onnxruntime.version>1.29.0</onnxruntime.version>
-        <ai.djl.version>0.36.0</ai.djl.version>
         <spring.ai.version>2.0.1</spring.ai.version>
         <sa.token.version>1.46.0</sa.token.version>
         <caffeine.version>3.2.4</caffeine.version>
@@ -283,27 +281,6 @@
                 <groupId>tools.jackson.module</groupId>
                 <artifactId>jackson-module-jsonSchema</artifactId>
                 <version>${tools.jackson.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.microsoft.onnxruntime</groupId>
-                <artifactId>onnxruntime</artifactId>
-                <version>${onnxruntime.version}</version>
-                <scope>compile</scope>
-            </dependency>
-            <dependency>
-                <groupId>ai.djl.mxnet</groupId>
-                <artifactId>mxnet-engine</artifactId>
-                <version>${ai.djl.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>ai.djl.opencv</groupId>
-                <artifactId>opencv</artifactId>
-                <version>${ai.djl.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>ai.djl</groupId>
-                <artifactId>api</artifactId>
-                <version>${ai.djl.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.springframework.ai</groupId>

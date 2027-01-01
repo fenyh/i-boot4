@@ -57,10 +57,6 @@
 | tools.jackson.core:jackson-databind | 3.2.2 | The Apache Software License, Version 2.0 |
 | tools.jackson.dataformat:jackson-dataformat-yaml | 3.2.2 | 待核实 |
 | tools.jackson.module:jackson-module-jsonSchema | 3.2.2 | 待核实 |
-| com.microsoft.onnxruntime:onnxruntime | 1.29.0 | MIT License |
-| ai.djl.mxnet:mxnet-engine | 0.36.0 | The Apache License, Version 2.0 |
-| ai.djl.opencv:opencv | 0.36.0 | The Apache License, Version 2.0 |
-| ai.djl:api | 0.36.0 | The Apache License, Version 2.0 |
 | org.springframework.ai:spring-ai-starter-model-openai | 2.0.1 | Apache 2.0 |
 | org.springframework.ai:spring-ai-client-chat | 2.0.1 | Apache 2.0 |
 | org.springframework.ai:spring-ai-autoconfigure-model-chat-client | 2.0.1 | Apache 2.0 |
