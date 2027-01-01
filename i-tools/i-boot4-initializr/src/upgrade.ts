@@ -16,7 +16,7 @@ export function upgrade(root: string, version: string, destination?: string) {
   for (const file of ['pom.xml', ...modules.map(dir => dir.name + '/pom.xml')]) {
     const text = fs.readFileSync(path.join(root, file), 'utf8')
     const updated = text.replace(
-      /(<groupId>com\.i\.boot<\/groupId>\s*<artifactId>i-boot4(?:-[\w-]+)?<\/artifactId>\s*<version>)([\d.]+-i)(<\/version>)/g,
+      /(<groupId>com\.i\.boot<\/groupId>\s*<artifactId>i-boot4(?:-[\w-]+)?<\/artifactId>\s*<version>)(\d+\.\d+\.\d+)(<\/version>)/g,
       (_, prefix, current, suffix) => {
         versions.add(current)
         return prefix + version + suffix

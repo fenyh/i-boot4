@@ -4,7 +4,9 @@
 
 用 Spring Boot 4 和 Vue 构建 PostgreSQL 后台管理系统。脚手架生成可独立运行的 Maven 工程和管理前端，内置登录、菜单、角色权限、数据字典和[定时任务](docs/定时任务.md)。接入业务表后，可以一次生成后端接口、管理页面和权限迁移。
 
-**1.0.3-i · Java 25 · Spring Boot 4.1.1 · MyBatis-Flex · PostgreSQL · Vue 3 · TypeScript · Ant Design Vue**
+**1.0.3 · Java 25 · Spring Boot 4.1.1 · MyBatis-Flex · PostgreSQL · Vue 3 · TypeScript · Ant Design Vue**
+
+后续功能开发和缺陷修复统一在 i-boot4 的 `main` 分支进行。
 
 [新建项目](#新建项目) · [从表生成页面](#从表生成页面) · [接手已有项目](docs/新人接手-10分钟.md) · [运行仓库示例](#运行仓库示例) · [虚机部署](docs/虚机部署.md) · [Docker 部署](#docker-部署)
 
@@ -203,7 +205,7 @@ pnpm --dir i-tools/i-boot4-initializr release:local
 
 `upgrade` 检查管理工程根目录及一级模块 POM 的显式 i-boot4 版本和前端公共组件、定时任务页面及请求处理。即使版本号相同也比较文件内容。`--export` 仅向新目录写入候选文件，需手动比对合并。不会改动已有业务代码、迁移或配置。
 
-`release:local` 运行 CLI 测试和 Maven install，将框架 JAR、POM、CLI 压缩包及 SHA-256 清单存入 CLI 的 `target/release-1.0.3-i/`。重复打包请追加新目录名，例如 `release:local target/build-b`。依赖已缓存时可设置 `IBOOT_OFFLINE=true` 让 Maven 离线运行。交付目录不含第三方依赖，不会推送到远程仓库。
+`release:local` 运行 CLI 测试和 Maven install，将框架 JAR、POM、CLI 压缩包及 SHA-256 清单存入 CLI 的 `target/release-1.0.3/`。重复打包请追加新目录名，例如 `release:local target/build-b`。依赖已缓存时可设置 `IBOOT_OFFLINE=true` 让 Maven 离线运行。交付目录不含第三方依赖，不会推送到远程仓库。
 
 ## 运行仓库示例
 

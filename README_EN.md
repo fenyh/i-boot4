@@ -15,7 +15,7 @@ node dev.mjs
 
 Sign in at http://localhost:3000/login as iboot. The first password is stored in the local .env.dev.local file under IBOOT_ADMIN_PASSWORD. Use an empty database for the first migration.
 
-Version 1.0.3-i adds dictionary fields, uploads, range filters, trees, lookups and master-detail forms. Use the --design option to preview field mappings. The upgrade command compares shared files without modifying your project.
+Version 1.0.3 adds dictionary fields, uploads, range filters, trees, lookups and master-detail forms. Use the --design option to preview field mappings. The upgrade command compares shared files without modifying your project.
 
 The admin application includes a single-instance Cron scheduler. Registered jobs start disabled. You can set parameters, preview the next three runs, trigger a job manually and view execution history.
 

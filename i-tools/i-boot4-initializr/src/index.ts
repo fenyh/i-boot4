@@ -9,7 +9,7 @@ import * as path from "path";
 // i-boot4 一键工程脚手架 CLI
 // 支持: i-boot4 init --groupId com.acme --artifactId acme-cli --package com.acme.cli --with caffeine|redis --type admin -o /tmp/acme-cli
 
-const I_BOOT4_VERSION = "1.0.3-i";
+const I_BOOT4_VERSION = "1.0.3";
 const VALID_CACHE_TYPES = ["caffeine", "redis"];
 const VALID_PROJECT_TYPES = ["admin", "api"];
 
